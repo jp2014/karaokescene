@@ -10,7 +10,7 @@ try {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${site}/welcome`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: /Continue as a singer/i }).click();
+  await page.getByRole('button', { name: /(?:Continue|Enter) as (?:a )?singer/i }).click();
   await page.locator('input[type=email]').waitFor();
   assert.equal(await page.locator('input[type=password]').count(), 2);
   assert.equal(await page.getByRole('button', { name: /Google/ }).count(), 0);

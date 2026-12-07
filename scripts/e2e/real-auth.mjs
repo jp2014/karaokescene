@@ -17,7 +17,7 @@ try {
     const email = `${role.toLowerCase()}-${run}@example.com`;
     if (role === 'singer') {
       await page.goto(`${web}/welcome`, { waitUntil: 'networkidle' });
-      await page.getByRole('button', { name: /Continue as a singer/i }).click();
+      await page.getByRole('button', { name: /(?:Continue|Enter) as (?:a )?singer/i }).click();
       await page.fill('input[type=email]', email);
       await page.getByLabel('Public display name', { exact: true }).fill('Stage Singer');
       await page.getByLabel('Password', { exact: true }).fill(testPassword);
