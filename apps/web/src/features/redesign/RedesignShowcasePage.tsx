@@ -424,7 +424,7 @@ function CompareSlider({
   const updateFromClientX = (clientX: number) => {
     const rect = boxRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const next = Math.max(4, Math.min(96, ((clientX - rect.left) / rect.width) * 100));
+    const next = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
     setPct(next);
   };
 
@@ -451,11 +451,21 @@ function CompareSlider({
         <img src={before} alt={`${title} before`} draggable={false} className="block h-full w-full object-cover" />
       </div>
 
-      {/* Labels */}
-      <span className="font-mono-data pointer-events-none absolute top-3 left-3 rounded-sm bg-backstage/85 px-2 py-1 text-[10px] font-bold tracking-widest text-chalk-muted uppercase backdrop-blur-xs">
+      {/* Labels (fade out when slid all the way to the edge so nothing obscures the rail/edges) */}
+      <span
+        className={cx(
+          'font-mono-data pointer-events-none absolute top-3 left-3 rounded-sm bg-backstage/85 px-2 py-1 text-[10px] font-bold tracking-widest text-chalk-muted uppercase backdrop-blur-xs transition-opacity',
+          pct < 10 && 'opacity-0',
+        )}
+      >
         BEFORE
       </span>
-      <span className="font-mono-data pointer-events-none absolute top-3 right-3 rounded-sm bg-paper/95 px-2 py-1 text-[10px] font-bold tracking-widest text-ink-paper uppercase shadow">
+      <span
+        className={cx(
+          'font-mono-data pointer-events-none absolute top-3 right-3 rounded-sm bg-paper/95 px-2 py-1 text-[10px] font-bold tracking-widest text-ink-paper uppercase shadow transition-opacity',
+          pct > 90 && 'opacity-0',
+        )}
+      >
         AFTER · LAST CALL
       </span>
 
