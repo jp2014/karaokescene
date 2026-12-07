@@ -4,7 +4,7 @@ import { AppShell } from '~/features/shell/AppShell';
 import { auth } from '~/lib/auth';
 import { sessionQuery } from '~/lib/queries';
 
-const PUBLIC = ['/welcome', '/about'];
+const PUBLIC = ['/welcome', '/about', '/redesign'];
 const isBare = (path: string) => PUBLIC.some((p) => path.startsWith(p));
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({

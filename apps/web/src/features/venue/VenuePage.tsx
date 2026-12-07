@@ -8,7 +8,7 @@ import { AwardBadgeSheet } from '~/features/profile/ProfileActions';
 import { BusyMeter } from '~/components/BusyMeter';
 import { QrCard, qrUrl } from '~/components/QrCard';
 import { ShareSheet } from '~/components/ShareSheet';
-import { Button, Card, cx, EmptyState, LiveDot, PageLoader, Pill, Section, Sheet } from '~/components/ui';
+import { Button, Card, cx, EmptyState, HoldButton, LiveDot, OnAirLamp, PageLoader, Pill, Section, Sheet } from '~/components/ui';
 import { GalleryTile, VenueArt } from '~/components/VenueArt';
 import { api, unwrap } from '~/lib/api';
 import { ago, DAYS, DAYS_LONG, dateLabel, duration, hoursLabel, SCENE_TZ, serverNow, timeLabel } from '~/lib/format';
@@ -42,88 +42,98 @@ export function VenuePage() {
   const tonight = d.schedule.find((n) => n.isLive) ?? d.schedule.find((n) => n.dayOfWeek === new Date(serverNow()).getDay());
 
   return (
-    <div className="-mx-4 -mt-6 sm:-mx-6 lg:-mx-10 lg:-mt-10">
-      {/* Hero */}
-      <div className="relative h-72 overflow-hidden sm:h-80">
-        <VenueArt name={v.name} hue={v.hue} photoUrl={v.photoUrl} big className="absolute inset-0" />
-        <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/40 to-transparent" />
-        <div className="absolute top-4 left-4 flex gap-2 sm:left-6 lg:left-10">
-          <Button variant="secondary" size="icon" className="glass" onClick={() => router.history.back()} aria-label="Back">
-            <ArrowLeft className="size-5" />
-          </Button>
-        </div>
-        <div className="absolute inset-x-0 bottom-0 px-4 pb-5 sm:px-6 lg:px-10">
-          <div className="flex flex-wrap items-center gap-2">
-            {d.kjNow ? (
-              <Pill tone="live">
-                <LiveDot className="scale-75" /> KJ Now
-              </Pill>
-            ) : d.isLive ? (
-              <Pill tone="cyan">Karaoke on now</Pill>
-            ) : null}
-            {v.isPremiere && (
-              <Pill tone="gold">
-                <Star className="size-3 fill-current" /> Premier
-              </Pill>
-            )}
-            {v.venueTypes.map((x) => (
-              <Pill key={x} tone="cyan">
-                {x}
-              </Pill>
-            ))}
-            {v.vibes.map((x) => (
-              <Pill key={x} tone="muted">
-                {x}
-              </Pill>
-            ))}
-            {me?.role === 'singer' && d.myVisits >= d.regularAfter && <Pill tone="gold">⭐ You're a Regular</Pill>}
+    <div className="space-y-6">
+      {/* Gig-Poster Marquee Hero (aligned cleanly to page container) */}
+      <div className="relative overflow-hidden rounded-xl border border-line bg-booth">
+        <VenueArt name={v.name} hue={v.hue} photoUrl={v.photoUrl} big className="absolute inset-0 opacity-65" />
+        <div className="absolute inset-0 bg-gradient-to-t from-backstage via-backstage/70 to-backstage/30" />
+        <div className="relative flex flex-col justify-between gap-6 p-5 sm:min-h-[210px] sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <Button variant="secondary" size="icon" className="glass shrink-0" onClick={() => router.history.back()} aria-label="Back">
+              <ArrowLeft className="size-4" />
+            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {d.kjNow ? (
+                <OnAirLamp label={`ON AIR · ${d.kjNow.kj.displayName}`} />
+              ) : d.isLive ? (
+                <Pill tone="gold">Live now</Pill>
+              ) : null}
+              {v.isPremiere && (
+                <Pill tone="gold">
+                  <Star className="size-3 fill-current" /> Premier
+                </Pill>
+              )}
+            </div>
           </div>
-          <h1 className="mt-2 text-4xl font-extrabold sm:text-5xl">{v.name}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muted">
-            <span className="text-fg/90 italic">“{v.tagline}”</span>
-            <span className="flex items-center gap-1">
-              <MapPin className="size-3.5" /> {v.address}, {v.neighborhood}
-            </span>
-          </p>
+          <div>
+            <div className="font-mono-data text-[11px] text-chalk-muted uppercase">
+              {[
+                me?.role === 'singer' && d.myVisits >= d.regularAfter ? `★ Regular (${d.myVisits})` : null,
+                ...v.venueTypes.slice(0, 2),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </div>
+            <h1 className="font-marquee mt-1.5 text-4xl text-chalk sm:text-6xl">{v.name}</h1>
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-chalk-muted">
+              <span className="text-chalk/90 italic">“{v.tagline}”</span>
+              <span className="font-mono-data flex items-center gap-1 text-xs">
+                <MapPin className="size-3.5 text-tungsten" /> {v.address} · {v.neighborhood}
+              </span>
+            </p>
+          </div>
         </div>
       </div>
 
-      <div className="px-4 sm:px-6 lg:px-10">
-        {/* Action bar */}
-        <div className="flex flex-wrap items-center gap-2 py-4">
-          {me?.role === 'singer' &&
-            (d.myCheckin ? (
-              <>
-                <Link to="/live">
-                  <Button variant="live" size="lg">
-                    <LiveDot color="bg-ink" /> You're here · open My Night
+      <div>
+        {/* Focused Action Bar */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {me?.role === 'singer' &&
+              (d.myCheckin ? (
+                <>
+                  <Link to="/live">
+                    <Button variant="paper" size="lg">
+                      Open Stage →
+                    </Button>
+                  </Link>
+                  <Button variant="ghost" size="sm" onClick={() => checkOut.mutate(undefined)} loading={checkOut.isPending}>
+                    <LogOut className="size-4" /> Check out
                   </Button>
-                </Link>
-                <Button variant="ghost" onClick={() => checkOut.mutate(undefined)} loading={checkOut.isPending}>
-                  <LogOut className="size-4" /> Check out
+                </>
+              ) : (
+                <HoldButton
+                  variant="paper"
+                  label="Hold to check in"
+                  holdingLabel="Stamping pass…"
+                  doneLabel="Checked in"
+                  icon={<Check className="size-4" />}
+                  loading={checkIn.isPending}
+                  onConfirm={() => checkIn.mutate(undefined)}
+                />
+              ))}
+            {d.canManage && (
+              <Link to="/hq">
+                <Button variant="paper" size="lg">
+                  <Settings2 className="size-4" /> Manage in Venue HQ
                 </Button>
-              </>
-            ) : (
-              <Button variant="primary" size="lg" onClick={() => checkIn.mutate(undefined)} loading={checkIn.isPending}>
-                <Check className="size-5" /> Check in
-              </Button>
-            ))}
-          {d.canManage && (
-            <Link to="/hq">
-              <Button variant="primary" size="lg">
-                <Settings2 className="size-5" /> Manage in Venue HQ
-              </Button>
-            </Link>
-          )}
-          <Button size="lg" onClick={() => fav.mutate(!d.isFavorite)} className={cx(d.isFavorite && 'text-pink')}>
-            <Heart className={cx('size-5', d.isFavorite && 'fill-current')} /> {d.isFavorite ? 'Favorited' : 'Favorite'}
-          </Button>
-          <Button size="lg" onClick={() => setShare(true)}>
-            <Share2 className="size-5" /> Share
-          </Button>
-          <Button size="lg" variant="ghost" onClick={() => setQr(true)}>
-            <QrCode className="size-5" /> QR
-          </Button>
+              </Link>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" size="md" onClick={() => fav.mutate(!d.isFavorite)}>
+              <Heart className={cx('size-4', d.isFavorite ? 'fill-onair text-onair' : 'text-chalk-muted')} />
+              <span className="hidden sm:inline">{d.isFavorite ? 'Saved' : 'Save'}</span>
+            </Button>
+            <Button variant="secondary" size="md" onClick={() => setShare(true)}>
+              <Share2 className="size-4" />
+              <span className="hidden sm:inline">Share</span>
+            </Button>
+            <Button variant="secondary" size="md" onClick={() => setQr(true)}>
+              <QrCode className="size-4" />
+              <span className="hidden sm:inline">Pass</span>
+            </Button>
+          </div>
         </div>
 
         {!v.claimed && <ClaimBanner d={d} />}
@@ -198,20 +208,21 @@ export function VenuePage() {
 function TonightCard({ d, tonight }: { d: VenueDetail; tonight?: VenueDetail['schedule'][number] }) {
   if (d.kjNow) {
     return (
-      <Card glow="cyan" className="relative overflow-hidden p-5">
-        <div className="absolute -top-20 -right-10 size-56 rounded-full bg-live/15 blur-3xl" />
-        <div className="relative flex flex-wrap items-center gap-4">
-          <Avatar user={d.kjNow.kj} size="lg" />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-xs font-bold tracking-widest text-live uppercase">
-              <LiveDot /> KJ Now
-            </div>
-            <Link to="/u/$handle" params={{ handle: d.kjNow.kj.handle }} className="font-display text-2xl font-bold hover:underline">
-              {d.kjNow.kj.displayName}
-            </Link>
-            <div className="text-sm text-muted">
-              On-site for {duration(serverNow() - d.kjNow.since)}
-              {tonight && <> · karaoke {hoursLabel(tonight.startMin, tonight.endMin)}</>}
+      <Card spotlight className="p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+          <div className="flex items-center gap-3.5 min-w-0 flex-1">
+            <Avatar user={d.kjNow.kj} size="md" />
+            <div className="min-w-0 flex-1">
+              <div className="kicker flex items-center gap-1.5 text-chalk-faint">
+                <LiveDot /> ON THE BOOTH
+              </div>
+              <Link to="/u/$handle" params={{ handle: d.kjNow.kj.handle }} className="block truncate font-display text-xl font-bold text-chalk hover:underline sm:text-2xl">
+                {d.kjNow.kj.displayName}
+              </Link>
+              <div className="font-mono-data text-xs text-chalk-muted">
+                {duration(serverNow() - d.kjNow.since)} on-site
+                {tonight && <> · {hoursLabel(tonight.startMin, tonight.endMin)}</>}
+              </div>
             </div>
           </div>
           <BusyMeter level={d.crowd.level} count={d.crowd.count} />
@@ -221,15 +232,15 @@ function TonightCard({ d, tonight }: { d: VenueDetail; tonight?: VenueDetail['sc
   }
   return (
     <Card className="p-5">
-      <div className="text-xs font-bold tracking-widest text-muted uppercase">{d.isLive ? 'On now' : 'Tonight'}</div>
+      <div className="kicker text-chalk-faint">{d.isLive ? 'On now' : 'Tonight'}</div>
       {tonight ? (
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <div className="font-display text-2xl font-bold">{hoursLabel(tonight.startMin, tonight.endMin)}</div>
-          {tonight.kj && <span className="text-sm text-muted">with {tonight.kj.displayName}</span>}
-          {d.isLive && <span className="text-xs text-cyan">The KJ hasn't checked in on-site yet</span>}
+          {tonight.kj && <span className="text-sm text-chalk-muted">with {tonight.kj.displayName}</span>}
+          {d.isLive && <span className="font-mono-data text-xs text-tungsten">KJ hasn’t checked in yet</span>}
         </div>
       ) : (
-        <div className="mt-1 text-muted">No karaoke tonight. Check the weekly schedule.</div>
+        <div className="mt-1 text-chalk-muted">No karaoke tonight. Check the weekly schedule.</div>
       )}
     </Card>
   );
@@ -237,10 +248,14 @@ function TonightCard({ d, tonight }: { d: VenueDetail; tonight?: VenueDetail['sc
 
 function WhosHere({ d }: { d: VenueDetail }) {
   return (
-    <Section title={<>Who's here <span className="text-base font-medium text-muted">· {d.here.length}</span></>} icon={<LiveDot />}>
+    <Section title={<>Who’s here <span className="font-mono-data text-sm font-medium text-chalk-muted">· {d.here.length}</span></>}>
       {d.here.length ? (
         <Card className="p-4">
-          {d.crowd.friends.length > 0 && <div className="mb-3 text-sm text-live">{d.crowd.friends.map((f) => f.displayName.split(' ')[0]).join(', ')} {d.crowd.friends.length > 1 ? 'are' : 'is'} here 🎉</div>}
+          {d.crowd.friends.length > 0 && (
+            <div className="mb-3 font-mono-data text-xs font-semibold text-tungsten">
+              {d.crowd.friends.map((f) => f.displayName.split(' ')[0]).join(', ')} {d.crowd.friends.length > 1 ? 'are' : 'is'} here tonight
+            </div>
+          )}
           <div className="flex flex-wrap gap-3">
             {d.here.slice(0, 24).map((u) => (
               <Link key={u.id} to="/u/$handle" params={{ handle: u.handle }} className="group flex w-16 flex-col items-center gap-1 text-center">

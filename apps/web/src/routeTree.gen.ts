@@ -18,6 +18,7 @@ import { Route as KjRouteImport } from './routes/kj'
 import { Route as LiveRouteImport } from './routes/live'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as MyVenuesRouteImport } from './routes/my-venues'
+import { Route as RedesignRouteImport } from './routes/redesign'
 import { Route as ScanRouteImport } from './routes/scan'
 import { Route as SongsRouteImport } from './routes/songs'
 import { Route as WalletRouteImport } from './routes/wallet'
@@ -72,6 +73,11 @@ const MyVenuesRoute = MyVenuesRouteImport.update({
   path: '/my-venues',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RedesignRoute = RedesignRouteImport.update({
+  id: '/redesign',
+  path: '/redesign',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ScanRoute = ScanRouteImport.update({
   id: '/scan',
   path: '/scan',
@@ -123,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/live': typeof LiveRoute
   '/me': typeof MeRoute
   '/my-venues': typeof MyVenuesRoute
+  '/redesign': typeof RedesignRoute
   '/scan': typeof ScanRoute
   '/songs': typeof SongsRoute
   '/wallet': typeof WalletRoute
@@ -142,6 +149,7 @@ export interface FileRoutesByTo {
   '/live': typeof LiveRoute
   '/me': typeof MeRoute
   '/my-venues': typeof MyVenuesRoute
+  '/redesign': typeof RedesignRoute
   '/scan': typeof ScanRoute
   '/songs': typeof SongsRoute
   '/wallet': typeof WalletRoute
@@ -162,6 +170,7 @@ export interface FileRoutesById {
   '/live': typeof LiveRoute
   '/me': typeof MeRoute
   '/my-venues': typeof MyVenuesRoute
+  '/redesign': typeof RedesignRoute
   '/scan': typeof ScanRoute
   '/songs': typeof SongsRoute
   '/wallet': typeof WalletRoute
@@ -183,6 +192,7 @@ export interface FileRouteTypes {
     | '/live'
     | '/me'
     | '/my-venues'
+    | '/redesign'
     | '/scan'
     | '/songs'
     | '/wallet'
@@ -202,6 +212,7 @@ export interface FileRouteTypes {
     | '/live'
     | '/me'
     | '/my-venues'
+    | '/redesign'
     | '/scan'
     | '/songs'
     | '/wallet'
@@ -221,6 +232,7 @@ export interface FileRouteTypes {
     | '/live'
     | '/me'
     | '/my-venues'
+    | '/redesign'
     | '/scan'
     | '/songs'
     | '/wallet'
@@ -241,6 +253,7 @@ export interface RootRouteChildren {
   LiveRoute: typeof LiveRoute
   MeRoute: typeof MeRoute
   MyVenuesRoute: typeof MyVenuesRoute
+  RedesignRoute: typeof RedesignRoute
   ScanRoute: typeof ScanRoute
   SongsRoute: typeof SongsRoute
   WalletRoute: typeof WalletRoute
@@ -316,6 +329,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MyVenuesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/redesign': {
+      id: '/redesign'
+      path: '/redesign'
+      fullPath: '/redesign'
+      preLoaderRoute: typeof RedesignRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/scan': {
       id: '/scan'
       path: '/scan'
@@ -385,6 +405,7 @@ const rootRouteChildren: RootRouteChildren = {
   LiveRoute: LiveRoute,
   MeRoute: MeRoute,
   MyVenuesRoute: MyVenuesRoute,
+  RedesignRoute: RedesignRoute,
   ScanRoute: ScanRoute,
   SongsRoute: SongsRoute,
   WalletRoute: WalletRoute,

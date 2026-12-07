@@ -84,17 +84,18 @@ export function SongsPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-extrabold">
-            My <span className="text-gradient">Song List</span>
+          <div className="kicker text-chalk-faint">PERSONAL CATALOG</div>
+          <h1 className="font-marquee mt-1 text-5xl text-chalk">
+            MY <span className="text-tungsten">SONGBOOK</span>
           </h1>
-          <p className="mt-1 text-muted">
-            Your go-to songs, ready for any KJ.{' '}
-            <Link to="/me" className="text-fg underline decoration-line-strong underline-offset-4">
+          <p className="mt-1.5 text-sm text-chalk-muted">
+            Star your Signature songs so KJs see them first.{' '}
+            <Link to="/me" className="text-chalk underline decoration-line-strong underline-offset-4">
               Visible to {me?.privacy.songList === 'everyone' ? 'everyone' : me?.privacy.songList === 'friends' ? 'friends' : 'only you'}
             </Link>
           </p>
         </div>
-        <Pill tone="violet">{songs?.length ?? 0} songs</Pill>
+        <Pill tone="gold">{songs?.length ?? 0} TRACKS</Pill>
       </div>
 
       {kj && live?.venue && (

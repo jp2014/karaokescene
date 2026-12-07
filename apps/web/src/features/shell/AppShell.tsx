@@ -1,44 +1,74 @@
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'motion/react';
-import { Bell, Building2, Compass, Disc3, Home, ListMusic, LogOut, MessageCircleHeart, Mic2, QrCode, Radar, Store, Ticket, User, Users, Wrench } from 'lucide-react';
-import { Suspense, useState, type ReactNode } from 'react';
-import { Avatar, ROLE_LABEL } from '~/components/Avatar';
-import { cx, LiveDot } from '~/components/ui';
+import {
+  Bell,
+  Building2,
+  Compass,
+  Disc3,
+  Home,
+  ListMusic,
+  LogOut,
+  MessageCircleHeart,
+  Mic2,
+  QrCode,
+  Radar,
+  Search,
+  Store,
+  Ticket,
+  User,
+  Users,
+  Wrench,
+} from 'lucide-react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Avatar } from '~/components/Avatar';
+import { cx, LiveDot, Pill } from '~/components/ui';
 import { DemoControls } from '~/lib/demo';
 import { NotificationsSheet } from './NotificationsSheet';
+import { CommandPalette } from './CommandPalette';
 import { usePresenceHeartbeat } from './usePresence';
 import { useNotificationToasts } from './useNotificationToasts';
 import { useRealtimeSync } from './useRealtimeSync';
 import { signOut } from '~/lib/session';
-import { useMe, useNotifications, type Me } from '~/lib/queries';
+import { useMe, useMyLive, useNotifications, type Me } from '~/lib/queries';
 
 type NavItem = { to: string; label: string; icon: typeof Home; live?: boolean };
 
-/** Each account type gets its own menu. KJs don't need the singer-facing Discover map. */
 function navFor(me: Me): NavItem[] {
-  const common = { feed: { to: '/feed', label: 'Praise Feed', icon: MessageCircleHeart }, me: { to: '/me', label: me.role === 'singer' ? 'Profile' : 'Profile & Settings', icon: User } };
+  const scene = { to: '/feed', label: 'Scene', icon: MessageCircleHeart };
+  const profile = { to: '/me', label: 'You', icon: User };
   if (me.role === 'kj')
-    return [{ to: '/kj', label: 'KJ Booth', icon: Disc3, live: !!me.kjSession }, { to: '/my-venues', label: 'My Venues', icon: Building2 }, common.feed, { to: '/friends', label: 'Singers Near You', icon: Radar }, common.me];
-  if (me.role === 'venue') return [{ to: '/hq', label: 'Venue HQ', icon: Store }, common.feed, { to: '/friends', label: 'Singers Near You', icon: Radar }, common.me];
+    return [
+      { to: '/kj', label: 'Console', icon: Disc3, live: !!me.kjSession },
+      { to: '/my-venues', label: 'Nights', icon: Building2 },
+      scene,
+      { to: '/friends', label: 'Nearby', icon: Radar },
+      profile,
+    ];
+  if (me.role === 'venue')
+    return [
+      { to: '/hq', label: 'Tonight', icon: Store },
+      scene,
+      { to: '/friends', label: 'Nearby', icon: Radar },
+      profile,
+    ];
   return [
-    { to: '/', label: 'Discover', icon: Compass },
-    { to: '/live', label: 'My Night', icon: Mic2, live: !!me.checkin },
-    { to: '/wallet', label: 'My Wallet', icon: Ticket },
-    { to: '/songs', label: 'Song List', icon: ListMusic },
-    common.feed,
+    { to: '/', label: 'Tonight', icon: Compass },
+    { to: '/live', label: 'Stage', icon: Mic2, live: !!me.checkin },
+    { to: '/songs', label: 'Songbook', icon: ListMusic },
+    { to: '/wallet', label: 'Pocket', icon: Ticket },
+    scene,
     { to: '/friends', label: 'Friends', icon: Users },
-    common.me,
+    profile,
   ];
 }
 
-function Logo({ compact }: { compact?: boolean }) {
+function BrandMark({ showWordmark }: { showWordmark?: boolean }) {
   return (
-    <Link to="/" className="flex items-center gap-2.5">
-      <img src="/icon.svg" alt="" className="size-9" />
-      {!compact && (
-        <span className="font-display text-lg leading-none font-extrabold">
-          Karaoke<span className="text-gradient"> Scene</span>
+    <Link to="/" className="group flex items-center gap-2.5 whitespace-nowrap">
+      <img src="/icon.svg" alt="Karaoke Scene" className="size-9 shrink-0 rounded-lg border border-line transition group-hover:border-tungsten/50" />
+      {showWordmark && (
+        <span className="font-marquee text-xl tracking-tight text-chalk">
+          KARAOKE <span className="text-tungsten">SCENE</span>
         </span>
       )}
     </Link>
@@ -50,12 +80,20 @@ export function AppShell() {
   const { data: notes } = useNotifications();
   const [notesOpen, setNotesOpen] = useState(false);
   const [debugOpen, setDebugOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const qc = useQueryClient();
   const navigate = useNavigate();
+
   usePresenceHeartbeat(me);
   useRealtimeSync(me);
   useNotificationToasts();
+
+  useEffect(() => {
+    const open = () => setCmdOpen(true);
+    window.addEventListener('ks:open-cmd', open);
+    return () => window.removeEventListener('ks:open-cmd', open);
+  }, []);
 
   const nav = me ? navFor(me) : [];
   const isActive = (to: string) => (to === '/' ? path === '/' : path.startsWith(to));
@@ -63,90 +101,129 @@ export function AppShell() {
   const fullBleed = path === '/';
 
   return (
-    <div className="min-h-dvh lg:pl-72">
-      {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col border-r border-line bg-night/80 p-5 backdrop-blur-xl lg:flex">
-        <Logo />
-        <nav className="mt-8 space-y-1">
-          {nav.map((n) => (
-            <Link key={n.to} to={n.to} className={cx('group flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[15px] font-medium transition', isActive(n.to) ? 'bg-white/[0.07] text-fg' : 'text-muted hover:bg-white/[0.04] hover:text-fg')}>
-              <n.icon className={cx('size-5', isActive(n.to) && 'text-pink')} />
-              {n.label}
-              {n.live && <LiveDot className="ml-auto" />}
-            </Link>
-          ))}
-          <Link to="/scan" className={cx('flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[15px] font-medium transition', isActive('/scan') ? 'bg-white/[0.07]' : 'text-muted hover:bg-white/[0.04] hover:text-fg')}>
-            <QrCode className="size-5" /> Scan & Share
+    <div className="min-h-dvh lg:pl-[84px]">
+      {/* Desktop 84px Icon Rail */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[84px] flex-col items-center border-r border-line bg-backstage/95 py-4 lg:flex">
+        <BrandMark />
+
+        <button
+          onClick={() => setCmdOpen(true)}
+          title="Search & Jump (⌘K)"
+          className="mt-4 grid size-10 place-items-center rounded-lg border border-line bg-booth text-chalk-muted transition hover:border-line-strong hover:text-chalk cursor-pointer"
+        >
+          <Search className="size-4" />
+        </button>
+
+        <nav className="mt-5 flex flex-1 flex-col items-center gap-1">
+          {nav.map((n) => {
+            const active = isActive(n.to);
+            return (
+              <Link
+                key={n.to}
+                to={n.to}
+                title={n.label}
+                className={cx(
+                  'group relative flex w-[64px] flex-col items-center justify-center rounded-lg py-2 transition',
+                  active ? 'bg-booth-2 text-chalk' : 'text-chalk-faint hover:bg-booth hover:text-chalk',
+                )}
+              >
+                {active && <span className="absolute -left-[10px] h-6 w-[3px] rounded-r-full bg-onair" />}
+                <n.icon className={cx('size-[19px]', active && 'text-tungsten')} strokeWidth={1.75} />
+                <span className="mt-1 text-[10px] font-semibold leading-none tracking-tight">{n.label}</span>
+                {n.live && <LiveDot className="absolute top-1.5 right-2" animate={false} />}
+              </Link>
+            );
+          })}
+          <Link
+            to="/scan"
+            title="Scan & Pass"
+            className={cx(
+              'group relative flex w-[64px] flex-col items-center justify-center rounded-lg py-2 transition',
+              isActive('/scan') ? 'bg-booth-2 text-chalk' : 'text-chalk-faint hover:bg-booth hover:text-chalk',
+            )}
+          >
+            <QrCode className={cx('size-[19px]', isActive('/scan') && 'text-tungsten')} strokeWidth={1.75} />
+            <span className="mt-1 text-[10px] font-semibold leading-none tracking-tight">Pass</span>
           </Link>
-          <button onClick={() => setNotesOpen(true)} className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[15px] font-medium text-muted transition hover:bg-white/[0.04] hover:text-fg">
-            <Bell className="size-5" /> Notifications
-            {unread > 0 && <span className="ml-auto rounded-full bg-pink px-2 py-0.5 text-xs font-bold text-white">{unread}</span>}
-          </button>
         </nav>
-        <div className="mt-auto space-y-3">
+
+        <div className="flex flex-col items-center gap-2">
+          <button
+            onClick={() => setNotesOpen(true)}
+            title="Notifications"
+            className="relative grid size-10 place-items-center rounded-lg text-chalk-muted transition hover:bg-booth hover:text-chalk cursor-pointer"
+          >
+            <Bell className="size-[19px]" strokeWidth={1.75} />
+            {unread > 0 && (
+              <span className="font-mono-data absolute top-1 right-1 grid min-w-4 place-items-center rounded-sm bg-onair px-1 text-[9px] font-bold text-chalk">
+                {unread}
+              </span>
+            )}
+          </button>
+
           {DemoControls && (
-            <button onClick={() => setDebugOpen(true)} className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-gold/40 bg-gold/5 px-3.5 py-2.5 text-sm font-semibold text-gold transition hover:bg-gold/10">
-              <Wrench className="size-4" /> Demo controls
+            <button
+              data-demo-controls
+              onClick={() => setDebugOpen(true)}
+              title="Demo controls"
+              className="grid size-10 place-items-center rounded-lg border border-dashed border-tungsten/40 bg-tungsten/5 text-tungsten transition hover:bg-tungsten/15 cursor-pointer"
+            >
+              <Wrench className="size-4" />
             </button>
           )}
+
           {me && (
-            <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface/70 p-3">
-              <Link to="/me">
-                <Avatar user={me} />
+            <div className="mt-1 flex flex-col items-center gap-1.5 border-t border-line pt-2.5">
+              <Link to="/me" title={`${me.displayName} (${me.role})`}>
+                <Avatar user={me} size="sm" />
               </Link>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold">{me.displayName}</div>
-                <div className="text-xs text-muted">{ROLE_LABEL[me.role]}{me.ghostMode && ' · 👻 Ghost'}</div>
-              </div>
               <button
                 title="Sign out"
                 onClick={async () => {
                   await signOut(qc);
                   navigate({ to: '/welcome' });
                 }}
-                className="text-faint hover:text-fg"
+                className="grid size-7 place-items-center rounded-md text-chalk-faint hover:bg-booth hover:text-chalk cursor-pointer"
               >
-                <LogOut className="size-4" />
+                <LogOut className="size-3.5" />
               </button>
             </div>
           )}
         </div>
       </aside>
 
-      {/* Mobile top bar */}
-      <header className={cx('sticky top-0 z-40 flex items-center justify-between gap-3 px-4 py-3 pt-safe lg:hidden', fullBleed ? 'glass border-b border-line' : 'glass border-b border-line')}>
-        <Logo />
+      {/* Mobile top bar (clean: brand + search + bell) */}
+      <header className="glass sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-line px-4 py-2.5 pt-safe lg:hidden">
+        <BrandMark showWordmark />
         <div className="flex items-center gap-1">
-          {DemoControls && (
-            <IconBtn onClick={() => setDebugOpen(true)} label="Demo controls">
-              <Wrench className="size-5 text-gold" />
-            </IconBtn>
-          )}
-          <IconBtn onClick={() => setNotesOpen(true)} label="Notifications">
-            <Bell className="size-5" />
-            {unread > 0 && <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-pink px-1 text-[10px] font-bold text-white">{unread}</span>}
+          <IconBtn onClick={() => setCmdOpen(true)} label="Search">
+            <Search className="size-[19px]" />
           </IconBtn>
-          {me && (
-            <Link to="/me" className="ml-1">
-              <Avatar user={me} size="sm" />
-            </Link>
-          )}
+          <IconBtn onClick={() => setNotesOpen(true)} label="Notifications">
+            <Bell className="size-[19px]" />
+            {unread > 0 && (
+              <span className="font-mono-data absolute top-1 right-1 grid min-w-4 place-items-center rounded-sm bg-onair px-1 text-[9px] font-bold text-chalk">
+                {unread}
+              </span>
+            )}
+          </IconBtn>
         </div>
       </header>
 
-      {me?.checkin && me.role === 'singer' && path !== '/live' && <LiveBanner />}
+      {/* Desktop non-floating slim stage bar (never overlaps any page content; hidden on /, /live, and checked-in venue) */}
+      {me?.checkin && me.role === 'singer' && path !== '/live' && path !== '/' && (
+        <DesktopStageStrip currentPath={path} />
+      )}
 
-      <main className={cx(fullBleed ? '' : 'mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10', 'pb-28 lg:pb-10')}>
-        <AnimatePresence mode="wait">
-          <motion.div key={path.split('/')[1]} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-            <Outlet />
-          </motion.div>
-        </AnimatePresence>
+      {/* Main content */}
+      <main className={cx(fullBleed ? '' : 'mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-9', 'pb-24 lg:pb-10')}>
+        <Outlet />
       </main>
 
-      {/* Mobile bottom tabs */}
+      {/* Mobile 5-tab contextual bar */}
       {me && <BottomTabs me={me} isActive={isActive} />}
 
+      <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} me={me} />
       <NotificationsSheet open={notesOpen} onClose={() => setNotesOpen(false)} />
       {DemoControls && debugOpen && (
         <Suspense>
@@ -159,51 +236,82 @@ export function AppShell() {
 
 function IconBtn({ children, onClick, label }: { children: ReactNode; onClick: () => void; label: string }) {
   return (
-    <button aria-label={label} onClick={onClick} className="relative grid size-10 place-items-center rounded-full text-muted hover:bg-white/5 hover:text-fg">
+    <button aria-label={label} onClick={onClick} className="relative grid size-9 place-items-center rounded-lg text-chalk-muted hover:bg-booth hover:text-chalk cursor-pointer">
       {children}
     </button>
   );
 }
 
-function LiveBanner() {
+/** Non-overlapping 40px top strip on desktop when checked in (hidden on /, /live, and the venue you're checked into). */
+function DesktopStageStrip({ currentPath }: { currentPath: string }) {
+  const { data } = useMyLive();
+  if (!data?.venue) return null;
+  if (currentPath === `/venues/${data.venue.slug}`) return null;
+  const accepted = data.submissions.filter((s) => s.status === 'accepted').length;
+  const sent = data.submissions.filter((s) => s.status === 'submitted').length;
+  const statusText = accepted || sent
+    ? [accepted ? `${accepted} accepted` : null, sent ? `${sent} sent` : null].filter(Boolean).join(' · ')
+    : data.kj
+      ? `w/ ${data.kj.displayName}`
+      : 'Checked in';
+
   return (
-    <Link to="/live" className="sticky top-[60px] z-30 mx-4 mt-3 flex items-center gap-3 rounded-2xl border border-live/30 bg-live/10 px-4 py-2.5 text-sm backdrop-blur-xl lg:top-4 lg:mx-10">
-      <LiveDot />
-      <span className="flex-1 font-medium">You're checked in. Open your night to send songs to the KJ, spin Song Roulette and see who's here.</span>
-      <span className="font-semibold text-live">Open →</span>
+    <Link
+      to="/live"
+      className="hidden h-10 items-center justify-between gap-4 border-b border-line bg-booth/90 px-10 text-xs transition hover:bg-booth-2 lg:flex"
+    >
+      <div className="flex items-center gap-3">
+        <Pill tone="gold">CHECKED IN</Pill>
+        <span className="font-marquee text-base text-chalk">{data.venue.name}</span>
+        <span className="font-mono-data text-chalk-muted">{statusText}</span>
+      </div>
+      <span className="font-mono-data font-bold text-tungsten uppercase">Open Stage →</span>
     </Link>
   );
 }
 
 function BottomTabs({ me, isActive }: { me: Me; isActive: (to: string) => boolean }) {
   const tab = (to: string, label: string, icon: typeof Home, live = false) => ({ to, label, icon, live });
-  const meTab = tab('/me', 'Me', User);
+  const youTab = tab('/me', 'You', User);
   const [left, right] =
     me.role === 'kj'
-      ? [[tab('/kj', 'Booth', Disc3, !!me.kjSession), tab('/my-venues', 'Venues', Building2)], [tab('/feed', 'Feed', MessageCircleHeart), meTab]]
+      ? [[tab('/kj', 'Console', Disc3, !!me.kjSession), tab('/my-venues', 'Nights', Building2)], [tab('/feed', 'Scene', MessageCircleHeart), youTab]]
       : me.role === 'venue'
-        ? [[tab('/hq', 'HQ', Store), tab('/friends', 'Near You', Radar)], [tab('/feed', 'Feed', MessageCircleHeart), meTab]]
-        : [[tab('/', 'Discover', Compass), tab('/live', 'My Night', Mic2, !!me.checkin)], [tab('/wallet', 'Wallet', Ticket), meTab]];
-  const Tab = (t: (typeof left)[number]) => (
-    <Link key={t.to} to={t.to} className={cx('relative flex flex-1 flex-col items-center gap-1 py-2 text-[11px] font-medium', isActive(t.to) ? 'text-fg' : 'text-faint')}>
-      <t.icon className={cx('size-[22px]', isActive(t.to) && 'text-pink')} />
-      {t.label}
-      {t.live && (
-        <span className="absolute top-1.5 right-[30%] scale-75">
-          <LiveDot />
-        </span>
-      )}
-    </Link>
-  );
+        ? [[tab('/hq', 'Tonight', Store), tab('/friends', 'Nearby', Radar)], [tab('/feed', 'Scene', MessageCircleHeart), youTab]]
+        : [[tab('/', 'Tonight', Compass), tab('/songs', 'Songs', ListMusic)], [tab('/feed', 'Scene', MessageCircleHeart), youTab]];
+
+  const centerIsStage = me.role === 'singer' && !!me.checkin;
+
+  const Tab = (t: (typeof left)[number]) => {
+    const active = isActive(t.to);
+    return (
+      <Link
+        key={t.to}
+        to={t.to}
+        className={cx('relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-semibold tracking-wide', active ? 'text-chalk' : 'text-chalk-faint')}
+      >
+        <t.icon className={cx('size-[20px]', active && 'text-tungsten')} strokeWidth={1.75} />
+        {t.label}
+        {t.live && <LiveDot className="absolute top-1.5 right-[28%]" animate={false} />}
+      </Link>
+    );
+  };
+
   return (
     <nav className="glass fixed inset-x-0 bottom-0 z-40 border-t border-line pb-safe lg:hidden">
-      <div className="mx-auto flex max-w-md items-end px-2">
+      <div className="mx-auto flex max-w-md items-center px-2">
         {left.map(Tab)}
-        <Link to="/scan" className="-mt-6 flex flex-1 flex-col items-center gap-1 pb-2 text-[11px] font-medium text-fg">
-          <span className="grid size-14 place-items-center rounded-2xl bg-brand shadow-glow-pink">
-            <QrCode className="size-6 text-white" />
+        <Link to={centerIsStage ? '/live' : '/scan'} className="flex flex-1 flex-col items-center py-1.5" aria-label={centerIsStage ? 'Open Stage' : 'Scan QR'}>
+          <span
+            className={cx(
+              'grid h-10 w-14 place-items-center rounded-lg border font-mono-data text-[10px] font-bold transition',
+              centerIsStage
+                ? 'border-onair/70 bg-onair text-chalk shadow-onair'
+                : 'border-paper-2 bg-paper text-ink-paper shadow-paper',
+            )}
+          >
+            {centerIsStage ? <Mic2 className="size-5" /> : <QrCode className="size-5" />}
           </span>
-          Scan
         </Link>
         {right.map(Tab)}
       </div>

@@ -99,16 +99,43 @@ export const discovery = {
     };
   },
 
+  /** Public, anonymized live pulse for the Welcome marquee board. */
+  async pulse() {
+    const res = await this.nearby(null, { radiusMi: 50 });
+    const liveRooms = res.venues.filter((v) => v.isLive || v.kjNow);
+    const kjCount = res.venues.filter((v) => v.kjNow).length;
+    const singersOut = res.venues.reduce((n, v) => n + v.crowd.count, 0);
+    return {
+      now: res.now,
+      liveCount: liveRooms.length,
+      kjCount,
+      singersOut,
+      totalVenues: res.venues.length,
+      marquee: res.venues.slice(0, 10).map((v) => ({
+        slug: v.slug,
+        name: v.name,
+        neighborhood: v.neighborhood,
+        kjName: v.kjNow?.kj.displayName ?? v.tonight?.kj?.displayName ?? null,
+        kjNow: !!v.kjNow,
+        isLive: v.isLive,
+        crowdCount: v.crowd.count,
+        crowdLevel: v.crowd.level,
+        special: v.specialsToday[0] ?? null,
+      })),
+    };
+  },
+
   async venueDetail(viewer: User | null, slug: string) {
     const v = (await venues.bySlug(slug)) ?? notFound('Venue');
     const venue = v!;
     const now = clock.now();
     // Independent reads start together; each round trip to the database adds latency in production.
     const premierOnly = <T,>(p: () => Promise<T>) => (venue.isPremiere ? p() : Promise.resolve(null));
-    const [nights, kjSession, here, events, specials, gallery, whosGoing, peak, kjs, favIds, owner, myCheckin, friendList, myVisits] = await Promise.all([
+    const [nights, kjSession, here, counts, events, specials, gallery, whosGoing, peak, kjs, favIds, owner, myCheckin, friendList, myVisits] = await Promise.all([
       venues.nightsFor(venue.id),
       presence.activeKjSession(venue.id),
       presence.here(venue.id, viewer),
+      presence.liveCounts(viewer?.id),
       venues.upcomingEvents(venue.id, 6),
       venues.specialsFor(venue.id),
       venues.gallery(venue.id),
@@ -140,7 +167,10 @@ export const discovery = {
       isLive: !!liveN,
       schedule: nights.map((n) => ({ ...n, kj: n.kjId ? (kjCards.get(n.kjId) ?? null) : null, isLive: n.id === liveN?.id })),
       kjNow: kjSession ? { kj: kjCards.get(kjSession.kjId)!, since: kjSession.startedAt } : null,
-      crowd: { count: here.length, level: busyLevel(here.length, venue.capacity), friends: here.filter((h) => friendIds.has(h.id)) },
+      crowd: (() => {
+        const total = Math.max(here.length, counts.get(venue.id)?.count ?? 0);
+        return { count: total, level: busyLevel(total, venue.capacity), friends: here.filter((h) => friendIds.has(h.id)) };
+      })(),
       here,
       events,
       specials,

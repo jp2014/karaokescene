@@ -1,11 +1,11 @@
 import { DEMO } from '~/lib/demo';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import { Award, CheckCircle2, Clock3, LogOut, Mic2, Music2, Search, Send, Star, X } from 'lucide-react';
+import { Award, CheckCircle2, Clock3, LogOut, MapPin, Mic2, Music2, Search, Send, Star, X } from 'lucide-react';
 import { useState } from 'react';
 import { Avatar } from '~/components/Avatar';
 import { BusyMeter } from '~/components/BusyMeter';
-import { Button, Card, cx, EmptyState, LiveDot, PageLoader, Pill, Section, Spinner, Toggle } from '~/components/ui';
+import { Button, Card, cx, EmptyState, HoldButton, OnAirLamp, PageLoader, Paper, Pill, Section, Segmented, Sheet, Spinner, Toggle, Wipe } from '~/components/ui';
 import { VenueArt } from '~/components/VenueArt';
 import { VenueCard } from '~/features/discover/VenueCard';
 import { AwardBadgeSheet, PraiseSheet } from '~/features/profile/ProfileActions';
@@ -16,7 +16,7 @@ import { ago, duration, serverNow } from '~/lib/format';
 import { useLocation } from '~/lib/location';
 import { qk, useAction, useMe, useMyLive, useMySongs, useVenue, useVenues } from '~/lib/queries';
 
-/** The singer's "I'm here" screen: songs sent to the KJ, roulette, ratings and who's in the room. */
+/** Stage (formerly My Night): paper song slips, unified song deck, roulette reel & live room. */
 export function LivePage() {
   const { data, isLoading } = useMyLive();
   if (isLoading) return <PageLoader />;
@@ -24,7 +24,10 @@ export function LivePage() {
   return <LiveNight data={data as LiveData} />;
 }
 
-type LiveData = NonNullable<ReturnType<typeof useMyLive>['data']> & { venue: NonNullable<NonNullable<ReturnType<typeof useMyLive>['data']>['venue']>; checkin: NonNullable<NonNullable<ReturnType<typeof useMyLive>['data']>['checkin']> };
+type LiveData = NonNullable<ReturnType<typeof useMyLive>['data']> & {
+  venue: NonNullable<NonNullable<ReturnType<typeof useMyLive>['data']>['venue']>;
+  checkin: NonNullable<NonNullable<ReturnType<typeof useMyLive>['data']>['checkin']>;
+};
 
 function LiveNight({ data }: { data: LiveData }) {
   const { data: songs } = useMySongs(data.kj?.id);
@@ -33,12 +36,25 @@ function LiveNight({ data }: { data: LiveData }) {
   const [praiseTo, setPraiseTo] = useState<{ id: string; displayName: string; handle: string } | null>(null);
   const [rate, setRate] = useState<{ id: string; displayName: string; handle: string } | null>(null);
   const [onlyKjBook, setOnlyKjBook] = useState(true);
+  const [deckTab, setDeckTab] = useState<'book' | 'search'>('book');
+  const [recapOpen, setRecapOpen] = useState(false);
+
   const inv = [qk.myLive, qk.me, ['venues'], qk.venue(data.venue.slug)];
-  const submit = useAction((x: { songId: string; source: 'list' | 'roulette' | 'search' }) => unwrap(api.live.submissions.$post({ json: x })), { invalidate: inv, success: 'Sent to the KJ 🎤 You’ll see when they accept it.' });
-  const withdraw = useAction((id: string) => unwrap(api.live.submissions[':id'].$delete({ param: { id } })), { invalidate: inv, success: 'Song withdrawn' });
-  const checkOut = useAction(() => unwrap(api.presence['check-out'].$post()), { invalidate: inv, success: 'Checked out. Thanks for singing!' });
+  const submit = useAction((x: { songId: string; source: 'list' | 'roulette' | 'search' }) => unwrap(api.live.submissions.$post({ json: x })), {
+    invalidate: inv,
+    success: 'Slip sent to the KJ booth.',
+  });
+  const withdraw = useAction((id: string) => unwrap(api.live.submissions[':id'].$delete({ param: { id } })), {
+    invalidate: inv,
+    success: 'Song slip pulled back.',
+  });
+  const checkOut = useAction(() => unwrap(api.presence['check-out'].$post()), {
+    invalidate: inv,
+    success: 'Checked out. Great set tonight.',
+  });
 
   const pending = data.submissions.filter((q) => q.status === 'submitted');
+  const acceptedCount = data.submissions.filter((q) => q.status === 'accepted').length;
   const sent = new Set(pending.map((q) => q.song.id));
   const canSubmit = !!data.kjSessionId && pending.length < 3;
   const hasBookInfo = songs?.some((s) => s.inKjBook != null);
@@ -46,134 +62,237 @@ function LiveNight({ data }: { data: LiveData }) {
   const hidden = (songs?.length ?? 0) - list.length;
 
   return (
-    <div className="space-y-6">
-      <Card className="relative overflow-hidden">
-        <VenueArt name={data.venue.name} hue={data.venue.hue} photoUrl={data.venue.photoUrl} big className="absolute inset-0 opacity-50" />
-        <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/80 to-ink/30" />
-        <div className="relative flex flex-wrap items-center gap-4 p-6">
+    <div className="space-y-7">
+      {/* Stage Header Marquee */}
+      <Card spotlight className="relative overflow-hidden">
+        <VenueArt name={data.venue.name} hue={data.venue.hue} photoUrl={data.venue.photoUrl} big className="absolute inset-0 opacity-45" />
+        <div className="absolute inset-0 bg-gradient-to-r from-backstage via-backstage/90 to-backstage/45" />
+        <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-xs font-bold tracking-widest text-live uppercase">
-              <LiveDot /> You're checked in · {duration(serverNow() - data.checkin.checkedInAt)}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Pill tone="gold">CHECKED IN</Pill>
+              <span className="font-mono-data text-xs text-chalk-muted uppercase">
+                {serverNow() - data.checkin.checkedInAt < 60_000 ? 'JUST NOW' : duration(serverNow() - data.checkin.checkedInAt)}
+              </span>
+              {me?.ghostMode && <Pill tone="muted">Ghost Mode</Pill>}
             </div>
-            <Link to="/venues/$slug" params={{ slug: data.venue.slug }} className="mt-1 block font-display text-3xl font-extrabold hover:underline">
+            <Link to="/venues/$slug" params={{ slug: data.venue.slug }} className="font-marquee mt-2 block text-4xl text-chalk hover:text-tungsten sm:text-5xl">
               {data.venue.name}
             </Link>
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted">
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-chalk-muted">
               {data.kj ? (
                 <span className="flex items-center gap-2">
-                  <Avatar user={data.kj} size="xs" /> {data.kj.displayName} is hosting
+                  <Avatar user={data.kj} size="xs" />
+                  <span>
+                    Booth: <b className="text-chalk">{data.kj.displayName}</b>
+                  </span>
                 </span>
               ) : (
-                <span>The KJ hasn't checked in yet. You can send songs once they do.</span>
+                <span>KJ hasn’t gone ON AIR yet. Song slips open once they start.</span>
               )}
               {venue && <BusyMeter level={venue.crowd.level} count={venue.crowd.count} />}
-              {me?.ghostMode && <Pill tone="violet">👻 Ghost</Pill>}
             </div>
           </div>
-          <Button variant="ghost" onClick={() => checkOut.mutate(undefined)} loading={checkOut.isPending}>
-            <LogOut className="size-4" /> Check out
+          <Button variant="secondary" size="sm" onClick={() => setRecapOpen(true)} className="self-start sm:self-center">
+            <LogOut className="size-3.5" /> Wrap up night
           </Button>
         </div>
       </Card>
 
-      <div className="grid gap-6 [&>*]:min-w-0 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-6">
-          <Section title="Your songs tonight" icon={<Music2 className="size-5 text-pink" />}>
-            <p className="-mt-1 text-sm text-muted">The KJ runs the rotation in their own system. Send them a song here and you'll see when they've accepted it.</p>
+      <div className="grid gap-7 [&>*]:min-w-0 lg:grid-cols-[1fr_360px]">
+        <div className="space-y-7">
+          {/* Paper Song Slips */}
+          <Section
+            kicker="YOUR SETLIST TONIGHT"
+            title="Song slips"
+            icon={<Music2 className="size-4 text-tungsten" />}
+            action={
+              <span className="font-mono-data text-xs text-chalk-faint">
+                {pending.length}/3 WAITING
+              </span>
+            }
+          >
             {data.submissions.length ? (
-              <div className="space-y-2">
-                {data.submissions.map((q) => (
-                  <div key={q.id} className={cx('flex items-center gap-3 rounded-2xl border p-3', q.status === 'accepted' ? 'border-live/30 bg-live/5' : 'border-pink/30 bg-pink/5')}>
-                    {q.status === 'accepted' ? <CheckCircle2 className="size-5 shrink-0 text-live" /> : <Clock3 className="size-5 shrink-0 text-pink" />}
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate font-semibold">{q.song.title}</div>
-                      <div className="truncate text-xs text-muted">
-                        {q.song.artist} · {q.status === 'accepted' ? `accepted ${ago(q.decidedAt ?? q.createdAt)}${q.source === 'kj' ? ' · picked by the KJ' : ''}` : `sent ${ago(q.createdAt)}`}
+              <div className="grid gap-4 sm:grid-cols-2">
+                {data.submissions.map((q, idx) => {
+                  const isAccepted = q.status === 'accepted';
+                  return (
+                    <Paper
+                      key={q.id}
+                      notched
+                      tilt="none"
+                      header={isAccepted ? 'ACCEPTED BY KJ' : 'IN BOOTH INBOX'}
+                      serial={`SLIP #${String(idx + 1).padStart(2, '0')}`}
+                    >
+                      <div className="relative flex flex-col p-4">
+                        {q.status === 'submitted' && (
+                          <button
+                            onClick={() => withdraw.mutate(q.id)}
+                            className="absolute top-3 right-3 rounded-md p-1 text-ink-paper/50 hover:bg-ink-paper/10 hover:text-ink-paper cursor-pointer"
+                            aria-label="Withdraw slip"
+                            title="Pull slip back"
+                          >
+                            <X className="size-4" />
+                          </button>
+                        )}
+                        <div className="min-w-0 pr-7">
+                          <div className="font-marquee truncate text-2xl leading-[1.05] text-ink-paper">
+                            {isAccepted ? (
+                              <Wipe color="text-wipe-ink" baseColor="text-ink-paper/25" delay={0.05} duration={0.55}>
+                                {q.song.title}
+                              </Wipe>
+                            ) : (
+                              q.song.title
+                            )}
+                          </div>
+                          <div className="mt-1 truncate text-xs font-medium text-ink-paper/75">{q.song.artist}</div>
+                        </div>
+                        <div className="mt-3.5 flex items-center justify-between border-t border-dashed border-ink-paper/25 pt-2.5 font-mono-data text-[10px] font-bold uppercase">
+                          <span className={cx('flex items-center gap-1', isAccepted ? 'text-wipe-ink' : 'text-ink-paper/75')}>
+                            {isAccepted ? <CheckCircle2 className="size-3.5" /> : <Clock3 className="size-3.5" />}
+                            {isAccepted ? `Accepted ${ago(q.decidedAt ?? q.createdAt)}` : `Sent ${ago(q.createdAt)}`}
+                          </span>
+                          <span className="text-ink-paper/65">{q.source === 'roulette' ? 'ROULETTE' : q.source === 'kj' ? 'KJ PICK' : 'SONGBOOK'}</span>
+                        </div>
                       </div>
-                    </div>
-                    <Pill tone={q.status === 'accepted' ? 'live' : 'pink'}>{q.status === 'accepted' ? 'Accepted' : 'Submitted'}</Pill>
-                    {q.status === 'submitted' && (
-                      <button onClick={() => withdraw.mutate(q.id)} className="text-faint hover:text-fg" aria-label="Withdraw">
-                        <X className="size-4" />
-                      </button>
-                    )}
-                  </div>
-                ))}
+                    </Paper>
+                  );
+                })}
               </div>
             ) : (
-              <EmptyState icon="🎶" title="No songs sent yet" body={data.kj ? 'Search the song book or pick from your list below.' : 'Songs open up when the KJ checks in.'} />
+              <EmptyState
+                icon={<Music2 className="size-5" />}
+                title="No slips sent yet"
+                body={data.kj ? 'Pick a track from your songbook or search the KJ’s catalog below.' : 'Slips open as soon as the KJ goes ON AIR.'}
+              />
             )}
           </Section>
 
+          {/* Unified Send a Song Deck */}
           <Section
+            kicker="DROP A SLIP"
             title="Send a song"
-            icon={<Mic2 className="size-5 text-violet" />}
-            action={!canSubmit && data.kjSessionId ? <span className="text-xs text-muted">3 waiting max</span> : undefined}
+            icon={<Mic2 className="size-4 text-tungsten" />}
+            action={
+              data.kj && (
+                <Segmented
+                  size="sm"
+                  value={deckTab}
+                  onChange={setDeckTab}
+                  options={[
+                    { value: 'book', label: `My book (${list.length})` },
+                    { value: 'search', label: 'Search KJ book' },
+                  ]}
+                />
+              )
+            }
           >
-            {hasBookInfo && data.kj && (
-              <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface/70 px-4 py-3 text-sm">
-                <Toggle on={onlyKjBook} onChange={setOnlyKjBook} label="Only songs the KJ has" />
-                <span className="flex-1">
-                  Only songs in <b>{data.kj.displayName}</b>'s song book
-                  {onlyKjBook && hidden > 0 && <span className="text-muted"> · {hidden} hidden</span>}
-                </span>
-              </div>
-            )}
-            {data.kj && (
+            {deckTab === 'search' && data.kj ? (
               <SongBookSearch
                 kj={data.kj}
                 action={(id) => (
-                  <Button size="sm" disabled={!canSubmit || sent.has(id)} onClick={() => submit.mutate({ songId: id, source: 'search' })}>
-                    <Send className="size-3.5" /> {sent.has(id) ? 'Sent' : 'Send'}
+                  <Button size="sm" variant="primary" disabled={!canSubmit || sent.has(id)} onClick={() => submit.mutate({ songId: id, source: 'search' })}>
+                    <Send className="size-3.5" /> {sent.has(id) ? 'Sent' : 'Slip'}
                   </Button>
                 )}
               />
-            )}
-            <Card className="max-h-[420px] divide-y divide-line overflow-y-auto">
-              {list.map((s) => (
-                <div key={s.id} className="flex items-center gap-3 px-4 py-2.5">
-                  {s.isGoTo ? <Star className="size-4 shrink-0 fill-gold text-gold" /> : <span className="size-4 shrink-0" />}
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold">{s.title}</div>
-                    <div className="truncate text-xs text-muted">
-                      {s.artist}
-                      {s.inKjBook === false && ' · not in this KJ’s book'}
-                    </div>
+            ) : (
+              <div className="space-y-3">
+                {hasBookInfo && data.kj && (
+                  <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-booth px-3.5 py-2.5 text-xs">
+                    <Toggle on={onlyKjBook} onChange={setOnlyKjBook} label="Only songs the KJ has" />
+                    <span className="flex-1 text-chalk-muted">
+                      In <b className="text-chalk">{data.kj.displayName}</b>’s book only
+                      {onlyKjBook && hidden > 0 && <span className="font-mono-data text-chalk-faint"> · {hidden} hidden</span>}
+                    </span>
+                    <Link to="/songs" className="font-mono-data font-semibold text-tungsten hover:underline">
+                      EDIT BOOK →
+                    </Link>
                   </div>
-                  <Button size="sm" disabled={!canSubmit || sent.has(s.id)} onClick={() => submit.mutate({ songId: s.id, source: 'list' })}>
-                    <Send className="size-3.5" /> {sent.has(s.id) ? 'Sent' : 'Send'}
-                  </Button>
-                </div>
-              ))}
-              {!list.length && (
-                <div className="p-4 text-sm text-muted">{data.kj ? `Nothing from your list yet. Search ${data.kj.displayName}'s song book above.` : 'No songs here yet. Add some on your Song List.'}</div>
-              )}
-            </Card>
-            <Link to="/songs" className="block text-xs text-muted hover:text-fg">
-              + Add songs to your list
-            </Link>
+                )}
+                <Card className="max-h-[420px] divide-y divide-line overflow-y-auto">
+                  {list.map((s) => (
+                    <div key={s.id} className="group flex items-center gap-3 px-4 py-2.5 transition hover:bg-booth-2/70">
+                      {s.isGoTo ? <Star className="size-3.5 shrink-0 fill-tungsten text-tungsten" /> : <span className="size-3.5 shrink-0" />}
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-semibold text-chalk">{s.title}</div>
+                        <div className="truncate text-xs text-chalk-muted">
+                          {s.artist}
+                          {s.inKjBook === false && <span className="text-chalk-faint"> · not in KJ book</span>}
+                        </div>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className={cx(!sent.has(s.id) && 'group-hover:border-paper group-hover:bg-paper group-hover:text-ink-paper')}
+                        disabled={!canSubmit || sent.has(s.id)}
+                        onClick={() => submit.mutate({ songId: s.id, source: 'list' })}
+                      >
+                        <Send className="size-3" /> {sent.has(s.id) ? 'Sent' : 'Slip'}
+                      </Button>
+                    </div>
+                  ))}
+                  {!list.length && (
+                    <div className="p-5 text-sm text-chalk-muted">
+                      {data.kj ? `No saved songs match ${data.kj.displayName}’s book. Switch to “Search KJ book” above.` : 'Add songs in your Songbook to queue them in one tap.'}
+                    </div>
+                  )}
+                </Card>
+              </div>
+            )}
           </Section>
         </div>
 
+        {/* Right Stage Rail: Roulette, Punch Card & Room */}
         <aside className="space-y-6">
           <SongRoulette
             pool={list}
             kjId={data.kj?.id}
             action={(s) => (
-              <Button variant="live" disabled={!canSubmit || sent.has(s.id)} onClick={() => submit.mutate({ songId: s.id, source: 'roulette' })}>
-                <Send className="size-4" /> Send to KJ
+              <Button variant="paper" disabled={!canSubmit || sent.has(s.id)} onClick={() => submit.mutate({ songId: s.id, source: 'roulette' })}>
+                <Send className="size-3.5" /> Slip to KJ
               </Button>
             )}
           />
+
+          {/* Regulars 5-Punch Progress + Quick Rate */}
           {venue && (
             <Card className="p-5">
-              <div className="flex items-center gap-2 font-semibold">
-                <Award className="size-4 text-gold" /> Rate tonight
+              <div className="flex items-center justify-between">
+                <div className="kicker flex items-center gap-1.5 text-tungsten">
+                  <Award className="size-3.5" /> Regulars Card
+                </div>
+                <span className="font-mono-data text-xs font-bold text-chalk">
+                  {Math.min(venue.myVisits, venue.regularAfter)}/{venue.regularAfter}
+                </span>
               </div>
-              <p className="mt-1 text-sm text-muted">Positive badges only. They help other singers pick a great night.</p>
-              <div className="mt-3 flex flex-wrap gap-2">
+              {/* Tactile punch-card stamps */}
+              <div className="mt-3.5 flex items-center justify-between gap-2">
+                {Array.from({ length: venue.regularAfter }).map((_, i) => {
+                  const punched = i < venue.myVisits;
+                  return (
+                    <span
+                      key={i}
+                      className={cx(
+                        'grid size-11 place-items-center rounded-full border-2 font-mono-data transition',
+                        punched
+                          ? 'border-tungsten bg-tungsten text-lg font-bold text-backstage -rotate-12 shadow'
+                          : 'border-dashed border-line-strong bg-backstage text-xs font-bold text-chalk-faint',
+                      )}
+                    >
+                      {punched ? '★' : i + 1}
+                    </span>
+                  );
+                })}
+              </div>
+              <p className="mt-2.5 text-xs text-chalk-muted">
+                {venue.myVisits >= venue.regularAfter
+                  ? `Regular status unlocked (${venue.myVisits} nights here).`
+                  : `${venue.regularAfter - venue.myVisits} more night${venue.regularAfter - venue.myVisits === 1 ? '' : 's'} to become a Regular.`}
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-3.5">
                 <Button size="sm" onClick={() => setRate({ id: venue.venue.ownerId, displayName: venue.venue.name, handle: venue.venue.ownerHandle ?? venue.venue.slug })}>
-                  Rate {venue.venue.name}
+                  Rate venue
                 </Button>
                 {data.kj && (
                   <Button size="sm" onClick={() => setRate(data.kj!)}>
@@ -181,41 +300,79 @@ function LiveNight({ data }: { data: LiveData }) {
                   </Button>
                 )}
               </div>
-              <div className="mt-4 border-t border-line pt-3 text-xs text-muted">
-                {venue.myVisits >= venue.regularAfter ? (
-                  <span className="text-gold">⭐ You're a Regular here ({venue.myVisits} nights)</span>
-                ) : (
-                  <>
-                    {venue.myVisits} of {venue.regularAfter} nights to become a Regular here
-                  </>
-                )}
-              </div>
             </Card>
           )}
+
+          {/* Room strip */}
           {venue && venue.here.length > 0 && (
-            <Section title="In the room">
+            <Section kicker="SEND A SHOUT-OUT" title={`In the room (${venue.here.length})`}>
               <div className="flex flex-wrap gap-2">
                 {venue.here
                   .filter((u) => u.id !== me?.id)
                   .slice(0, 18)
                   .map((u) => (
-                    <button key={u.id} onClick={() => u.role === 'singer' && setPraiseTo(u)} title={`Praise ${u.displayName}`} className="transition hover:scale-110">
+                    <button
+                      key={u.id}
+                      onClick={() => u.role === 'singer' && setPraiseTo(u)}
+                      title={`Send shout-out to ${u.displayName}`}
+                      className="transition hover:scale-110 cursor-pointer"
+                    >
                       <Avatar user={u} size="md" />
                     </button>
                   ))}
               </div>
-              <p className="text-xs text-faint">Tap someone to send them praise.</p>
+              <p className="font-mono-data text-[11px] text-chalk-faint">TAP A SINGER TO DROP A NAPKIN SHOUT-OUT</p>
             </Section>
           )}
         </aside>
       </div>
+
+      {/* Closing Time Recap Sheet */}
+      <Sheet open={recapOpen} onClose={() => setRecapOpen(false)} title="Closing Time">
+        <div className="space-y-5">
+          <Paper notched header="NIGHT RECEIPT" serial={`KS-${data.venue.slug.slice(0, 5).toUpperCase()}`}>
+            <div className="p-5">
+              <div className="font-marquee text-3xl text-ink-paper">{data.venue.name}</div>
+              <div className="font-mono-data mt-1 text-xs text-ink-paper/70">
+                TIME OUT: {duration(serverNow() - data.checkin.checkedInAt)}
+                {data.kj ? ` · HOST: ${data.kj.displayName.toUpperCase()}` : ''}
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-3 border-y border-dashed border-ink-paper/25 py-3.5">
+                <div>
+                  <div className="font-mono-data text-[10px] text-ink-paper/60 uppercase">Songs Accepted</div>
+                  <div className="font-marquee text-3xl text-ink-paper">{acceptedCount}</div>
+                </div>
+                <div>
+                  <div className="font-mono-data text-[10px] text-ink-paper/60 uppercase">Total Slips</div>
+                  <div className="font-marquee text-3xl text-ink-paper">{data.submissions.length}</div>
+                </div>
+              </div>
+              <div className="mt-3 text-xs text-ink-paper/75">
+                Thanks for singing tonight. Hold below to check out and save your night.
+              </div>
+            </div>
+          </Paper>
+          <HoldButton
+            variant="danger"
+            className="w-full"
+            label="Hold to check out"
+            holdingLabel="Checking out…"
+            doneLabel="Checked out"
+            icon={<LogOut className="size-4" />}
+            loading={checkOut.isPending}
+            onConfirm={() => {
+              checkOut.mutate(undefined, { onSuccess: () => setRecapOpen(false) });
+            }}
+          />
+        </div>
+      </Sheet>
+
       {praiseTo && <PraiseSheet open onClose={() => setPraiseTo(null)} to={praiseTo} venueId={data.venue.id} />}
       {rate && <AwardBadgeSheet open onClose={() => setRate(null)} to={rate} />}
     </div>
   );
 }
 
-/** Singers new to the app have no list yet: let them find a song in the KJ's book and send it straight away. */
 function SongBookSearch({ kj, action }: { kj: { id: string; displayName: string }; action: (songId: string) => React.ReactNode }) {
   const [q, setQ] = useState('');
   const dq = useDebounced(q.trim());
@@ -225,24 +382,30 @@ function SongBookSearch({ kj, action }: { kj: { id: string; displayName: string 
     enabled: dq.length > 1,
   });
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       <div className="relative">
-        <Search className="absolute top-3 left-4 size-4 text-faint" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${kj.displayName}'s song book…`} aria-label="Search the KJ's song book" className="h-11 w-full !rounded-2xl pl-11 text-sm" />
-        {search.isFetching && <Spinner className="absolute top-3 right-4" />}
+        <Search className="absolute top-3 left-3.5 size-4 text-chalk-faint" />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder={`Search ${kj.displayName}’s catalog…`}
+          aria-label="Search the KJ's song book"
+          className="h-10 w-full pl-10 text-sm"
+        />
+        {search.isFetching && <Spinner className="absolute top-2.5 right-3.5" />}
       </div>
       {dq.length > 1 && search.data && (
         <Card className="max-h-72 divide-y divide-line overflow-y-auto">
           {search.data.map((s) => (
             <div key={s.id} className="flex items-center gap-3 px-4 py-2.5">
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold">{s.title}</div>
-                <div className="truncate text-xs text-muted">{s.artist}</div>
+                <div className="truncate text-sm font-semibold text-chalk">{s.title}</div>
+                <div className="truncate text-xs text-chalk-muted">{s.artist}</div>
               </div>
               {action(s.id)}
             </div>
           ))}
-          {!search.data.length && <div className="p-4 text-sm text-muted">No match in {kj.displayName}'s song book.</div>}
+          {!search.data.length && <div className="p-4 text-sm text-chalk-muted">No match in {kj.displayName}’s catalog.</div>}
         </Card>
       )}
     </div>
@@ -253,23 +416,29 @@ function NotCheckedIn() {
   const loc = useLocation();
   const { data } = useVenues({ lat: loc.current.lat, lng: loc.current.lng, radiusMi: 20, liveOnly: true });
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <div>
-        <h1 className="text-3xl font-extrabold">
-          Your <span className="text-gradient">night</span>
+        <div className="kicker text-chalk-faint">STAGE</div>
+        <h1 className="font-marquee mt-1 text-5xl text-chalk">
+          STEP UP TO THE <span className="text-tungsten">MIC</span>
         </h1>
-        <p className="mt-1 text-muted">Check in at a venue to send songs to the KJ, spin Song Roulette and see who's in the room.</p>
+        <p className="mt-2 max-w-xl text-sm text-chalk-muted">
+          Check in at a live room to drop paper song slips to the KJ, spin Song Roulette, and send shout-outs.
+        </p>
       </div>
       <Card className="flex flex-wrap items-center gap-4 p-5">
-        <div className="text-4xl">📍</div>
-        <div className="flex-1 text-sm text-muted">
-          Walk into a venue and Karaoke Scene offers to check you in automatically, or scan the QR code by the stage.{DEMO && <> For the demo, use <b className="text-fg">Demo controls → Stand inside venue</b>.</>}
+        <div className="grid size-11 place-items-center rounded-lg border border-line bg-booth-2 text-tungsten">
+          <MapPin className="size-5" />
+        </div>
+        <div className="flex-1 text-sm text-chalk-muted">
+          Walk into a venue for Auto Check-in, or scan the stage QR pass.
+          {DEMO && <> In demo mode, open <b className="text-chalk">Demo controls → Stand inside venue</b>.</>}
         </div>
         <Link to="/scan">
-          <Button variant="primary">Scan venue QR</Button>
+          <Button variant="paper">Scan venue pass</Button>
         </Link>
       </Card>
-      <Section title="Live right now">
+      <Section kicker="ON AIR NOW" title="Live rooms nearby">
         {data?.venues.length ? (
           <div className="grid gap-3 md:grid-cols-2">
             {data.venues.map((v) => (
@@ -277,7 +446,11 @@ function NotCheckedIn() {
             ))}
           </div>
         ) : (
-          <EmptyState icon="🌙" title="Nothing live right now" body={DEMO ? 'Time-travel to a Friday night from Demo controls to see the scene in action.' : 'Check back tonight, or browse upcoming nights on Discover.'} />
+          <EmptyState
+            icon={<Mic2 className="size-5" />}
+            title="No rooms live right now"
+            body={DEMO ? 'Time-travel to Friday night in Demo controls to see live rooms.' : 'Browse tonight’s schedule on the map.'}
+          />
         )}
       </Section>
     </div>

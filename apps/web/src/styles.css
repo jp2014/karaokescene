@@ -1,90 +1,181 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/bricolage-grotesque';
-@import '@fontsource-variable/inter';
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import '@fontsource/ibm-plex-mono/600.css';
+@import '@fontsource/ibm-plex-mono/700.css';
 @import 'maplibre-gl/dist/maplibre-gl.css';
 
-/* Karaoke Scene is a night-out product, so the app is dark by design. */
+/*
+ * Karaoke Scene — "Last Call" Design System
+ * 11:48pm in a beloved dive bar: warm backstage charcoal, tungsten stage light,
+ * a single lit ON AIR lamp, lyric-screen wipe blue, and physical printed paper.
+ */
 @theme {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Bricolage Grotesque Variable', 'Inter Variable', ui-sans-serif, sans-serif;
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 
-  --color-ink: #0b0814;
-  --color-night: #120d1f;
-  --color-surface: #171127;
-  --color-surface-2: #201836;
-  --color-surface-3: #2a2045;
-  --color-line: rgb(255 255 255 / 0.08);
-  --color-line-strong: rgb(255 255 255 / 0.16);
-  --color-fg: #f6f2ff;
-  --color-muted: #a99fc4;
-  --color-faint: #6f6690;
+  /* Core "Last Call" palette */
+  --color-backstage: #110e0c;
+  --color-booth: #1a1614;
+  --color-booth-2: #231d19;
+  --color-booth-3: #2e2621;
+  --color-paper: #f2e8d8;
+  --color-paper-2: #e4d6be;
+  --color-ink-paper: #1b1512;
 
-  --color-pink: #ff3d9a;
-  --color-violet: #8b5cf6;
-  --color-cyan: #22d3ee;
-  --color-gold: #ffc447;
-  --color-live: #3ee58f;
-  --color-danger: #ff5d6c;
+  /* High-contrast ink tokens specifically for cream Paper surfaces (>= 5.8:1 AA/AAA) */
+  --color-onair-ink: #b32d14;
+  --color-wipe-ink: #1e4bc4;
 
-  --shadow-glow-pink: 0 0 0 1px rgb(255 61 154 / 0.35), 0 8px 32px -6px rgb(255 61 154 / 0.45);
-  --shadow-glow-cyan: 0 0 0 1px rgb(34 211 238 / 0.35), 0 8px 32px -6px rgb(34 211 238 / 0.4);
-  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 12px 40px -16px rgb(0 0 0 / 0.6);
+  /* Fixed single-meaning accents */
+  --color-onair: #ff4a2b;
+  --color-tungsten: #ffb54a;
+  --color-wipe: #5b8cff;
+  --color-chalk: #f5efe6;
+  --color-chalk-muted: #b9ac9c;
+  --color-chalk-faint: #928576;
 
-  --animate-pulse-ring: pulse-ring 1.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
-  --animate-scan: scan 2.2s ease-in-out infinite;
-  --animate-float: float 6s ease-in-out infinite;
-  --animate-shimmer: shimmer 3s linear infinite;
+  /* Base semantic aliases */
+  --color-ink: #110e0c;
+  --color-night: #161210;
+  --color-surface: #1a1614;
+  --color-surface-2: #231d19;
+  --color-surface-3: #2e2621;
+  --color-line: rgb(245 239 230 / 0.09);
+  --color-line-strong: rgb(245 239 230 / 0.18);
+  --color-fg: #f5efe6;
+  --color-muted: #b9ac9c;
+  --color-faint: #928576;
 
-  @keyframes pulse-ring {
-    0% { transform: scale(0.8); opacity: 0.8; }
-    100% { transform: scale(2.4); opacity: 0; }
+  /* Legacy accent aliases mapped to restrained tungsten/chalk (never alarm red) */
+  --color-pink: #ffb54a;
+  --color-violet: #ffb54a;
+  --color-cyan: #5b8cff;
+  --color-gold: #ffb54a;
+  --color-live: #ff4a2b;
+  --color-danger: #e0563b;
+  --color-brand: #ffb54a;
+
+  --shadow-booth: 0 1px 0 0 rgb(255 245 230 / 0.05) inset, 0 10px 28px -14px rgb(0 0 0 / 0.72);
+  --shadow-paper: 0 2px 0 0 rgb(255 255 255 / 0.6) inset, 0 14px 32px -10px rgb(0 0 0 / 0.65), 0 2px 6px rgb(0 0 0 / 0.4);
+  --shadow-onair: 0 0 0 1px rgb(255 74 43 / 0.45), 0 6px 24px -4px rgb(255 74 43 / 0.45);
+  --shadow-tungsten: 0 0 0 1px rgb(255 181 74 / 0.35), 0 8px 28px -6px rgb(255 181 74 / 0.25);
+
+  --animate-onair: onair-flicker 0.65s ease-out 1, onair-breathe 3.2s ease-in-out 0.65s infinite;
+  --animate-marquee: marquee-scroll 34s linear infinite;
+
+  @keyframes onair-flicker {
+    0% { opacity: 0.25; }
+    18% { opacity: 1; }
+    28% { opacity: 0.35; }
+    45% { opacity: 1; }
+    58% { opacity: 0.65; }
+    100% { opacity: 1; }
   }
-  @keyframes scan {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(calc(var(--scan-h, 240px) - 4px)); }
+  @keyframes onair-breathe {
+    0%, 100% { box-shadow: 0 0 0 1px rgb(255 74 43 / 0.55), 0 0 14px rgb(255 74 43 / 0.5); }
+    50% { box-shadow: 0 0 0 1px rgb(255 74 43 / 0.78), 0 0 20px rgb(255 74 43 / 0.7); }
   }
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-8px); }
-  }
-  @keyframes shimmer {
-    to { background-position: 200% center; }
+  @keyframes marquee-scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
   }
 }
 
 @layer base {
-  html { color-scheme: dark; -webkit-tap-highlight-color: transparent; }
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+    background-color: var(--color-backstage);
+  }
   body {
-    @apply bg-ink text-fg font-sans antialiased;
+    @apply bg-backstage text-chalk font-sans antialiased;
     background-image:
-      radial-gradient(1200px 600px at 10% -10%, rgb(139 92 246 / 0.16), transparent 60%),
-      radial-gradient(900px 500px at 110% 10%, rgb(255 61 154 / 0.10), transparent 60%);
+      radial-gradient(900px 420px at 50% -8%, rgb(255 181 74 / 0.08), transparent 65%),
+      radial-gradient(700px 460px at 95% 15%, rgb(255 74 43 / 0.045), transparent 60%);
     background-attachment: fixed;
     min-height: 100dvh;
   }
-  h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.02em; }
-  ::selection { background: rgb(255 61 154 / 0.4); }
-  :focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; border-radius: 6px; }
-  input, textarea, select { @apply bg-surface-2 border border-line rounded-xl px-3 py-2.5 text-fg placeholder:text-faint outline-none transition; }
-  input:focus, textarea:focus, select:focus { @apply border-violet/70 ring-2 ring-violet/25; }
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.1); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.026;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  ::selection {
+    background: rgb(255 181 74 / 0.3);
+    color: var(--color-chalk);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-tungsten);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  input, textarea, select {
+    @apply bg-booth-2 border border-line rounded-lg px-3.5 py-2.5 text-chalk placeholder:text-chalk-faint outline-none transition;
+  }
+  input:focus, textarea:focus, select:focus {
+    @apply border-tungsten/70 ring-2 ring-tungsten/20;
+  }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(245 239 230 / 0.14);
+    border-radius: 99px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+}
+
+@utility font-marquee {
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 68, 'wght' 850;
+  text-transform: uppercase;
+  letter-spacing: -0.015em;
+  line-height: 0.92;
+}
+
+@utility font-mono-data {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@utility kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+@utility spotlight {
+  background-image: radial-gradient(520px 200px at 50% -15%, rgb(255 181 74 / 0.13), transparent 72%);
+}
+
+@utility paper-surface {
+  background-color: var(--color-paper);
+  color: var(--color-ink-paper);
+  box-shadow: var(--shadow-paper);
 }
 
 @utility text-gradient {
-  background: linear-gradient(90deg, var(--color-pink), var(--color-violet) 50%, var(--color-cyan));
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--color-tungsten);
 }
 @utility bg-brand {
-  background-image: linear-gradient(120deg, var(--color-pink), var(--color-violet) 55%, var(--color-cyan));
+  background-color: var(--color-tungsten);
 }
 @utility glass {
-  background: rgb(23 17 39 / 0.72);
-  backdrop-filter: blur(18px) saturate(1.4);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  background: rgb(22 18 16 / 0.93);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 @utility scrollbar-none {
   scrollbar-width: none;
@@ -93,20 +184,58 @@
 @utility pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
 @utility pt-safe { padding-top: max(env(safe-area-inset-top), 0px); }
 
-/* MapLibre tweaks for the dark theme */
-.maplibregl-ctrl-group { background: var(--color-surface) !important; border: 1px solid var(--color-line); }
-.maplibregl-ctrl-group button + button { border-top-color: var(--color-line) !important; }
-.maplibregl-ctrl-icon { filter: invert(1) brightness(0.85); }
-.maplibregl-ctrl-attrib { background: rgb(11 8 20 / 0.6) !important; color: var(--color-faint) !important; font-size: 10px; }
-.maplibregl-ctrl-attrib a { color: var(--color-muted) !important; }
+/* True transparent radial cutouts for physical paper tickets (no box-shadow artifacts at the notch) */
+.paper-notched {
+  box-shadow: none !important;
+  -webkit-mask-image:
+    radial-gradient(circle 8.5px at 0% 50%, #0000 98%, #000 100%),
+    radial-gradient(circle 8.5px at 100% 50%, #0000 98%, #000 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle 8.5px at 0% 50%, #0000 98%, #000 100%),
+    radial-gradient(circle 8.5px at 100% 50%, #0000 98%, #000 100%);
+  mask-composite: intersect;
+}
 
-/* Map markers */
-.ks-marker { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; background: none; border: 0; padding: 0; }
-.ks-pin { position: relative; display: grid; place-items: center; width: 30px; height: 30px; }
-.ks-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: var(--c); color: #0b0814; font-size: 13px; font-weight: 800; box-shadow: 0 0 0 3px rgb(11 8 20 / 0.85), 0 0 22px var(--c); transition: transform .2s; }
-.ks-ring { position: absolute; inset: 0; border-radius: 999px; background: var(--c); animation: pulse-ring 1.8s cubic-bezier(.2,.6,.3,1) infinite; }
-.ks-count { position: absolute; z-index: 2; top: -8px; right: -12px; min-width: 20px; padding: 1px 5px; border-radius: 99px; background: #f6f2ff; color: #0b0814; font: 700 10px/1.4 var(--font-sans); box-shadow: 0 0 0 2px #0b0814; }
-.ks-label { padding: 2px 8px; border-radius: 99px; background: rgb(11 8 20 / 0.8); border: 1px solid rgb(255 255 255 / 0.1); color: #f6f2ff; font: 600 11px/1.4 var(--font-sans); white-space: nowrap; opacity: 0; transform: translateY(-2px); transition: all .2s; pointer-events: none; }
-.ks-marker:hover .ks-label, .ks-marker.is-selected .ks-label { opacity: 1; transform: none; }
-.ks-marker:hover .ks-dot, .ks-marker.is-selected .ks-dot { transform: scale(1.25); }
-.ks-me { width: 16px; height: 16px; border-radius: 99px; background: #f6f2ff; box-shadow: 0 0 0 4px rgb(255 61 154 / 0.9), 0 0 0 14px rgb(255 61 154 / 0.18); }
+/* MapLibre warm backstage tweaks */
+.maplibregl-ctrl-group {
+  background: var(--color-booth) !important;
+  border: 1px solid var(--color-line-strong) !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+}
+.maplibregl-ctrl-group button + button { border-top-color: var(--color-line) !important; }
+.maplibregl-ctrl-icon { filter: invert(0.92) sepia(0.15); }
+.maplibregl-ctrl-attrib {
+  background: rgb(17 14 12 / 0.78) !important;
+  color: var(--color-chalk-faint) !important;
+  font-size: 10px;
+}
+.maplibregl-ctrl-attrib a { color: var(--color-chalk-muted) !important; }
+
+/* On mobile, hide zoom buttons (pinch-to-zoom) and keep attribution tucked cleanly out of the way of the LINEUP button */
+@media (max-width: 1023px) {
+  .maplibregl-ctrl-top-right { display: none !important; }
+  .maplibregl-ctrl-bottom-right { top: 52px !important; bottom: auto !important; right: 8px !important; }
+  .maplibregl-ctrl-attrib:not(.maplibregl-compact-show) .maplibregl-ctrl-attrib-inner { display: none !important; }
+}
+
+/* Map "You are here" beacon (do NOT override MapLibre's position:absolute on .maplibregl-marker) */
+.ks-me-pin {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--color-wipe);
+  color: var(--color-backstage);
+  box-shadow: 0 0 0 3px var(--color-backstage), 0 0 0 9px rgb(91 140 255 / 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

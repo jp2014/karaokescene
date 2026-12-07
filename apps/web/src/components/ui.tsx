@@ -2,12 +2,23 @@ import { AnimatePresence, motion } from 'motion/react';
 import { clsx } from 'clsx';
 import { X, Loader2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 
 export const cx = clsx;
 
+/** Avoids duplicate price prefixes like "$3 $3 Wells". */
+export function formatSpecial(price: string, title: string) {
+  const p = price.trim();
+  const t = title.trim();
+  if (!p) return { price: '', title: t };
+  if (t.toLowerCase().startsWith(p.toLowerCase())) {
+    return { price: p, title: t.slice(p.length).trim() };
+  }
+  return { price: p, title: t };
+}
+
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'live';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'live' | 'paper' | 'wipe';
   size?: 'sm' | 'md' | 'lg' | 'icon';
   loading?: boolean;
 };
@@ -18,15 +29,17 @@ export function Button({ variant = 'secondary', size = 'md', loading, className,
       {...rest}
       disabled={disabled || loading}
       className={cx(
-        'relative inline-flex items-center justify-center gap-2 rounded-full font-semibold transition active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none select-none whitespace-nowrap',
+        'relative inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition active:scale-[0.97] disabled:opacity-45 disabled:pointer-events-none select-none whitespace-nowrap cursor-pointer',
         {
-          primary: 'bg-brand text-white shadow-glow-pink hover:brightness-110',
-          secondary: 'bg-surface-2 text-fg border border-line hover:bg-surface-3 hover:border-line-strong',
-          ghost: 'text-muted hover:text-fg hover:bg-white/5',
-          danger: 'bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25',
-          live: 'bg-live text-ink hover:brightness-110 shadow-[0_8px_30px_-8px_rgb(62_229_143/0.6)]',
+          primary: 'bg-paper text-ink-paper shadow-paper hover:bg-paper-2 font-bold',
+          live: 'bg-onair text-chalk shadow-onair hover:brightness-110 font-bold',
+          wipe: 'bg-wipe text-backstage font-bold hover:brightness-110',
+          paper: 'bg-paper text-ink-paper shadow-paper hover:bg-paper-2 font-bold',
+          secondary: 'bg-booth-2 text-chalk border border-line hover:bg-booth-3 hover:border-line-strong',
+          ghost: 'text-chalk-muted hover:text-chalk hover:bg-chalk/[0.05]',
+          danger: 'bg-transparent text-danger border border-danger/45 hover:bg-danger/10',
         }[variant],
-        { sm: 'h-8 px-3 text-xs', md: 'h-10 px-4 text-sm', lg: 'h-12 px-6 text-base', icon: 'h-10 w-10' }[size],
+        { sm: 'h-8 px-3 text-xs', md: 'h-10 px-4 text-sm', lg: 'h-12 px-5 text-sm tracking-wide', icon: 'h-9 w-9' }[size],
         className,
       )}
     >
@@ -36,13 +49,244 @@ export function Button({ variant = 'secondary', size = 'md', loading, className,
   );
 }
 
-export function Card({ className, children, glow }: { className?: string; children: ReactNode; glow?: 'pink' | 'cyan' }) {
+/**
+ * Press-and-hold button with signature Lyric Wipe progress fill.
+ * Both pointer AND keyboard (Enter/Space) require holding for `durationMs` so destructive actions can't fire accidentally.
+ */
+export function HoldButton({
+  onConfirm,
+  durationMs = 600,
+  label,
+  holdingLabel = 'Hold…',
+  doneLabel = 'Done',
+  variant = 'primary',
+  icon,
+  disabled,
+  loading,
+  className,
+}: {
+  onConfirm: () => void;
+  durationMs?: number;
+  label: ReactNode;
+  holdingLabel?: ReactNode;
+  doneLabel?: ReactNode;
+  variant?: 'primary' | 'danger' | 'paper';
+  icon?: ReactNode;
+  disabled?: boolean;
+  loading?: boolean;
+  className?: string;
+}) {
+  const [holding, setHolding] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [stamped, setStamped] = useState(false);
+  const rafRef = useRef<number | null>(null);
+  const startRef = useRef<number>(0);
+
+  const cancel = () => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+    setHolding(false);
+    setProgress(0);
+  };
+
+  const begin = () => {
+    if (disabled || loading || rafRef.current) return;
+    setHolding(true);
+    setStamped(false);
+    startRef.current = performance.now();
+    const tick = (now: number) => {
+      const pct = Math.min(1, (now - startRef.current) / durationMs);
+      setProgress(pct);
+      if (pct >= 1) {
+        rafRef.current = null;
+        setHolding(false);
+        setStamped(true);
+        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+          navigator.vibrate?.(12);
+        }
+        onConfirm();
+        setTimeout(() => {
+          setStamped(false);
+          setProgress(0);
+        }, 900);
+        return;
+      }
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+  };
+
+  useEffect(() => () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); }, []);
+
+  return (
+    <button
+      type="button"
+      disabled={disabled || loading}
+      onPointerDown={begin}
+      onPointerUp={cancel}
+      onPointerLeave={cancel}
+      onPointerCancel={cancel}
+      onKeyDown={(e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+          e.preventDefault();
+          begin();
+        }
+      }}
+      onKeyUp={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          cancel();
+        }
+      }}
+      onBlur={cancel}
+      className={cx(
+        'relative inline-flex h-12 items-center justify-center gap-2 overflow-hidden rounded-lg px-5 text-sm font-bold tracking-wide select-none transition active:scale-[0.98] disabled:opacity-45 cursor-pointer',
+        variant === 'primary' && 'border border-paper/45 bg-booth-2 text-chalk hover:border-paper/75',
+        variant === 'danger' && 'border border-danger/50 bg-danger/10 text-danger hover:bg-danger/15',
+        variant === 'paper' && 'border border-paper-2 bg-paper text-ink-paper shadow-paper',
+        className,
+      )}
+    >
+      <span
+        aria-hidden
+        className={cx(
+          'pointer-events-none absolute inset-y-0 left-0 transition-none',
+          variant === 'primary' && 'bg-tungsten/35',
+          variant === 'danger' && 'bg-danger/35',
+          variant === 'paper' && 'bg-wipe/30',
+        )}
+        style={{ width: `${Math.round(progress * 100)}%` }}
+      />
+      <span className="relative z-10 flex items-center gap-2">
+        {loading ? <Loader2 className="size-4 animate-spin" /> : icon}
+        {stamped ? doneLabel : holding ? holdingLabel : label}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * Signature Karaoke Lyric Wipe: reveals text left-to-right like lyrics on a stage monitor.
+ */
+export function Wipe({
+  children,
+  active = true,
+  color = 'text-tungsten',
+  baseColor = 'text-chalk/30',
+  delay = 0.08,
+  duration = 0.75,
+  className,
+}: {
+  children: ReactNode;
+  active?: boolean;
+  color?: string;
+  baseColor?: string;
+  delay?: number;
+  duration?: number;
+  className?: string;
+}) {
+  return (
+    <span className={cx('relative inline-block', className)}>
+      <span className={baseColor}>{children}</span>
+      <motion.span
+        aria-hidden
+        initial={{ clipPath: 'inset(0 100% 0 0)' }}
+        animate={{ clipPath: active ? 'inset(0 0% 0 0)' : 'inset(0 100% 0 0)' }}
+        transition={{ duration, delay, ease: [0.22, 1, 0.36, 1] }}
+        className={cx('pointer-events-none absolute inset-0 select-none', color)}
+      >
+        {children}
+      </motion.span>
+    </span>
+  );
+}
+
+/**
+ * Physical Printed Paper primitive: coupons, song slips, QR passes, punch cards, Closing Time recap.
+ * Uses true CSS mask-image cutouts for notches and restrained 0.35deg max tilt.
+ */
+export function Paper({
+  children,
+  className,
+  notched,
+  tilt = 'none',
+  serial,
+  header,
+}: {
+  children: ReactNode;
+  className?: string;
+  notched?: boolean;
+  tilt?: 'left' | 'right' | 'none';
+  serial?: string;
+  header?: ReactNode;
+}) {
   return (
     <div
       className={cx(
-        'rounded-3xl border border-line bg-surface/80 shadow-card',
-        glow === 'pink' && 'shadow-glow-pink',
-        glow === 'cyan' && 'shadow-glow-cyan',
+        'paper-surface relative rounded-lg border border-paper-2/90 text-ink-paper transition-transform',
+        notched && 'paper-notched',
+        tilt === 'left' && '-rotate-[0.35deg] hover:rotate-0',
+        tilt === 'right' && 'rotate-[0.35deg] hover:rotate-0',
+        className,
+      )}
+    >
+      {(header || serial) && (
+        <div className="flex items-center justify-between gap-2 border-b border-dashed border-ink-paper/20 px-4 py-2">
+          <div className="font-mono-data truncate text-[10px] font-semibold tracking-[0.14em] text-ink-paper/70 uppercase">{header}</div>
+          {serial && <div className="font-mono-data shrink-0 text-[10px] font-semibold text-ink-paper/60">{serial}</div>}
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
+
+/**
+ * ON AIR Lamp: the single animated live indicator per screen (strictly for KJ on-site live state).
+ */
+export function OnAirLamp({
+  label = 'ON AIR',
+  animate = true,
+  compact = false,
+  className,
+}: {
+  label?: string;
+  animate?: boolean;
+  compact?: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cx(
+        'inline-flex items-center gap-1.5 rounded-sm border border-onair/60 bg-onair/15 font-mono-data font-bold tracking-[0.14em] text-onair uppercase whitespace-nowrap',
+        compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[11px]',
+        animate && 'animate-onair',
+        className,
+      )}
+    >
+      <span className="size-1.5 rounded-full bg-onair" />
+      {label}
+    </span>
+  );
+}
+
+export function Card({
+  className,
+  children,
+  glow,
+  spotlight,
+}: {
+  className?: string;
+  children: ReactNode;
+  glow?: 'pink' | 'cyan' | 'onair' | 'tungsten';
+  spotlight?: boolean;
+}) {
+  return (
+    <div
+      className={cx(
+        'rounded-xl border border-line bg-booth shadow-booth',
+        (spotlight || glow === 'cyan' || glow === 'tungsten') && 'spotlight border-tungsten/25',
+        (glow === 'pink' || glow === 'onair') && 'border-onair/40 shadow-onair',
         className,
       )}
     >
@@ -51,14 +295,31 @@ export function Card({ className, children, glow }: { className?: string; childr
   );
 }
 
-export function Section({ title, action, children, className, icon }: { title: ReactNode; action?: ReactNode; children: ReactNode; className?: string; icon?: ReactNode }) {
+export function Section({
+  title,
+  kicker,
+  action,
+  children,
+  className,
+  icon,
+}: {
+  title: ReactNode;
+  kicker?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  icon?: ReactNode;
+}) {
   return (
     <section className={cx('space-y-3', className)}>
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-lg font-bold">
-          {icon}
-          {title}
-        </h2>
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          {kicker && <div className="kicker mb-1 text-chalk-faint">{kicker}</div>}
+          <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-chalk">
+            {icon}
+            {title}
+          </h2>
+        </div>
         {action}
       </div>
       {children}
@@ -66,19 +327,29 @@ export function Section({ title, action, children, className, icon }: { title: R
   );
 }
 
-export function Pill({ children, tone = 'default', className }: { children: ReactNode; tone?: 'default' | 'live' | 'pink' | 'cyan' | 'gold' | 'violet' | 'muted'; className?: string }) {
+export function Pill({
+  children,
+  tone = 'default',
+  className,
+}: {
+  children: ReactNode;
+  tone?: 'default' | 'live' | 'pink' | 'cyan' | 'gold' | 'violet' | 'muted' | 'wipe' | 'paper';
+  className?: string;
+}) {
   return (
     <span
       className={cx(
-        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap',
+        'inline-flex items-center gap-1 rounded-sm px-2 py-0.5 font-mono-data text-[10px] font-semibold uppercase tracking-[0.1em] whitespace-nowrap',
         {
-          default: 'bg-white/8 text-fg',
-          live: 'bg-live/15 text-live',
-          pink: 'bg-pink/15 text-pink',
-          cyan: 'bg-cyan/15 text-cyan',
-          gold: 'bg-gold/15 text-gold',
-          violet: 'bg-violet/20 text-violet',
-          muted: 'bg-white/5 text-muted',
+          default: 'border border-line bg-booth-2 text-chalk',
+          live: 'border border-onair/50 bg-onair/15 text-onair',
+          pink: 'border border-tungsten/35 bg-tungsten/12 text-tungsten',
+          cyan: 'border border-wipe/40 bg-wipe/15 text-wipe',
+          wipe: 'border border-wipe/40 bg-wipe/15 text-wipe',
+          gold: 'border border-tungsten/40 bg-tungsten/15 text-tungsten',
+          violet: 'border border-tungsten/35 bg-tungsten/12 text-tungsten',
+          muted: 'border border-line bg-booth-2/70 text-chalk-muted',
+          paper: 'bg-paper text-ink-paper font-bold',
         }[tone],
         className,
       )}
@@ -88,12 +359,10 @@ export function Pill({ children, tone = 'default', className }: { children: Reac
   );
 }
 
-export function LiveDot({ className, color = 'bg-live' }: { className?: string; color?: string }) {
+/** Static warm live dot. No `relative` in base classes so callers can position it cleanly with `absolute`. */
+export function LiveDot({ className, color = 'bg-onair', animate = false }: { className?: string; color?: string; animate?: boolean }) {
   return (
-    <span className={cx('relative inline-flex size-2.5', className)}>
-      <span className={cx('absolute inset-0 rounded-full animate-pulse-ring', color)} />
-      <span className={cx('relative inline-flex size-2.5 rounded-full', color)} />
-    </span>
+    <span className={cx('inline-flex size-2 shrink-0 rounded-full', color, animate && 'shadow-[0_0_10px_var(--color-onair)]', className)} />
   );
 }
 
@@ -102,8 +371,10 @@ export function Chip({ active, onClick, children, icon }: { active?: boolean; on
     <button
       onClick={onClick}
       className={cx(
-        'inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition whitespace-nowrap',
-        active ? 'border-transparent bg-fg text-ink' : 'border-line bg-surface-2/70 text-muted hover:text-fg hover:border-line-strong',
+        'inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-xs font-semibold tracking-wide transition whitespace-nowrap cursor-pointer',
+        active
+          ? 'border-paper bg-paper text-ink-paper'
+          : 'border-line bg-booth-2 text-chalk-muted hover:text-chalk hover:border-line-strong',
       )}
     >
       {icon}
@@ -120,23 +391,52 @@ export function Toggle({ on, onChange, label, disabled }: { on: boolean; onChang
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className={cx('relative h-7 w-12 shrink-0 rounded-full transition', on ? 'bg-brand' : 'bg-surface-3', disabled && 'opacity-50')}
+      className={cx(
+        'relative h-6 w-11 shrink-0 rounded-full border transition cursor-pointer',
+        on ? 'border-tungsten bg-tungsten' : 'border-line-strong bg-booth-3',
+        disabled && 'opacity-45',
+      )}
     >
-      <motion.span layout transition={{ type: 'spring', stiffness: 600, damping: 35 }} className={cx('absolute top-1 size-5 rounded-full bg-white shadow', on ? 'right-1' : 'left-1')} />
+      <motion.span
+        layout
+        transition={{ type: 'spring', stiffness: 600, damping: 35 }}
+        className={cx('absolute top-0.5 size-4 rounded-full bg-backstage shadow', on ? 'right-0.5' : 'left-0.5')}
+      />
     </button>
   );
 }
 
-export function Segmented<T extends string>({ value, options, onChange, size = 'md' }: { value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void; size?: 'sm' | 'md' }) {
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  size = 'md',
+}: {
+  value: T;
+  options: { value: T; label: ReactNode }[];
+  onChange: (v: T) => void;
+  size?: 'sm' | 'md';
+}) {
+  const id = options.map((x) => x.value).join('-');
   return (
-    <div className={cx('inline-flex rounded-full bg-surface-2 p-1 border border-line', size === 'sm' && 'text-xs')}>
+    <div className={cx('inline-flex rounded-lg bg-booth-2 p-1 border border-line', size === 'sm' && 'text-xs')}>
       {options.map((o) => (
         <button
           key={o.value}
           onClick={() => onChange(o.value)}
-          className={cx('relative rounded-full font-medium transition', size === 'sm' ? 'px-2.5 py-1' : 'px-3.5 py-1.5 text-sm', value === o.value ? 'text-ink' : 'text-muted hover:text-fg')}
+          className={cx(
+            'relative rounded-md font-semibold transition cursor-pointer whitespace-nowrap',
+            size === 'sm' ? 'px-2.5 py-1' : 'px-3.5 py-1.5 text-sm',
+            value === o.value ? 'text-ink-paper' : 'text-chalk-muted hover:text-chalk',
+          )}
         >
-          {value === o.value && <motion.span layoutId={`seg-${options.map((x) => x.value).join()}`} className="absolute inset-0 rounded-full bg-fg" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
+          {value === o.value && (
+            <motion.span
+              layoutId={`seg-${id}`}
+              className="absolute inset-0 rounded-md bg-paper"
+              transition={{ type: 'spring', stiffness: 520, damping: 38 }}
+            />
+          )}
           <span className="relative">{o.label}</span>
         </button>
       ))}
@@ -146,32 +446,51 @@ export function Segmented<T extends string>({ value, options, onChange, size = '
 
 export function EmptyState({ icon, title, body, action }: { icon: ReactNode; title: string; body?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-line px-6 py-10 text-center">
-      <div className="mb-3 grid size-12 place-items-center rounded-2xl bg-surface-2 text-2xl text-muted">{icon}</div>
-      <p className="font-semibold">{title}</p>
-      {body && <p className="mt-1 max-w-sm text-sm text-muted">{body}</p>}
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line-strong bg-booth/60 px-6 py-10 text-center">
+      <div className="mb-3 grid size-11 place-items-center rounded-lg border border-line bg-booth-2 text-xl text-chalk-muted">{icon}</div>
+      <p className="font-semibold text-chalk">{title}</p>
+      {body && <p className="mt-1 max-w-sm text-sm text-chalk-muted">{body}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
 
 export function Spinner({ className }: { className?: string }) {
-  return <Loader2 className={cx('size-5 animate-spin text-muted', className)} />;
+  return <Loader2 className={cx('size-5 animate-spin text-chalk-muted', className)} />;
 }
 
 export function PageLoader() {
   return (
     <div className="grid min-h-[50vh] place-items-center">
-      <div className="flex flex-col items-center gap-3 text-muted">
-        <div className="size-10 rounded-full bg-brand animate-spin [mask:radial-gradient(farthest-side,transparent_calc(100%-4px),#000_calc(100%-3px))]" />
-        <span className="text-sm">Warming up the mic…</span>
+      <div className="flex flex-col items-center gap-3 text-chalk-muted">
+        <div className="h-1 w-32 overflow-hidden rounded-full bg-booth-3">
+          <motion.div
+            className="h-full bg-tungsten"
+            initial={{ x: '-100%' }}
+            animate={{ x: '100%' }}
+            transition={{ duration: 1.1, repeat: Infinity, ease: 'easeInOut' }}
+          />
+        </div>
+        <span className="font-mono-data text-xs tracking-widest uppercase">Soundcheck…</span>
       </div>
     </div>
   );
 }
 
 /** Bottom sheet on phones, centered dialog on larger screens. */
-export function Sheet({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; wide?: boolean }) {
+export function Sheet({
+  open,
+  onClose,
+  title,
+  children,
+  wide,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title?: ReactNode;
+  children: ReactNode;
+  wide?: boolean;
+}) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -182,24 +501,33 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-6">
-          <motion.div className="absolute inset-0 bg-black/60 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div
+            className="absolute inset-0 bg-black/75 backdrop-blur-xs"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+          />
           <motion.div
             role="dialog"
             aria-modal
-            initial={{ y: 40, opacity: 0, scale: 0.98 }}
+            initial={{ y: 36, opacity: 0, scale: 0.98 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 40, opacity: 0, scale: 0.98 }}
+            exit={{ y: 36, opacity: 0, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-            className={cx('relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-line bg-night shadow-2xl sm:rounded-3xl pb-safe', wide ? 'sm:max-w-2xl' : 'sm:max-w-lg')}
+            className={cx(
+              'relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-line-strong bg-booth shadow-2xl sm:rounded-xl pb-safe',
+              wide ? 'sm:max-w-2xl' : 'sm:max-w-lg',
+            )}
           >
-            <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-white/15 sm:hidden" />
-            <div className="flex items-center justify-between gap-4 px-5 pt-3 pb-2 sm:pt-5">
-              <div className="text-lg font-bold font-display">{title}</div>
+            <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-chalk/20 sm:hidden" />
+            <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-3.5">
+              <div className="font-display text-lg font-bold">{title}</div>
               <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
-                <X className="size-5" />
+                <X className="size-4" />
               </Button>
             </div>
-            <div className="overflow-y-auto px-5 pb-6">{children}</div>
+            <div className="overflow-y-auto px-5 py-5">{children}</div>
           </motion.div>
         </div>
       )}
@@ -208,12 +536,35 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
   );
 }
 
-export function Stat({ label, value, sub, accent }: { label: string; value: ReactNode; sub?: ReactNode; accent?: string }) {
+/** Consistent mono stat block: every value stays chalk in one face; status shows as a small indicator dot. */
+export function Stat({
+  label,
+  value,
+  sub,
+  dot,
+}: {
+  label: string;
+  value: ReactNode;
+  sub?: ReactNode;
+  dot?: 'onair' | 'tungsten' | 'wipe';
+}) {
   return (
-    <div className="rounded-2xl border border-line bg-surface-2/60 p-4">
-      <div className="text-xs font-medium uppercase tracking-wider text-muted">{label}</div>
-      <div className={cx('mt-1 font-display text-3xl font-bold', accent)}>{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-muted">{sub}</div>}
+    <div className="rounded-lg border border-line bg-booth-2/80 p-3.5">
+      <div className="kicker flex items-center gap-1.5 text-chalk-faint">
+        {dot && (
+          <span
+            className={cx(
+              'size-1.5 rounded-full',
+              dot === 'onair' && 'bg-onair',
+              dot === 'tungsten' && 'bg-tungsten',
+              dot === 'wipe' && 'bg-wipe',
+            )}
+          />
+        )}
+        {label}
+      </div>
+      <div className="font-mono-data mt-1.5 text-2xl font-bold tracking-tight text-chalk sm:text-3xl">{value}</div>
+      {sub && <div className="mt-0.5 text-xs text-chalk-muted">{sub}</div>}
     </div>
   );
 }

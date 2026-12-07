@@ -27,4 +27,5 @@ export const discoveryRoutes = new Hono<AppEnv>()
       return c.json(await discovery.nearby(c.get('viewer'), { ...f, center: lat != null && lng != null ? { lat, lng } : undefined }));
     },
   )
+  .get('/pulse', async (c) => c.json(await discovery.pulse()))
   .get('/venues/:slug', async (c) => c.json(await discovery.venueDetail(c.get('viewer'), c.req.param('slug'))));
