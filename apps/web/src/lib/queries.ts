@@ -15,6 +15,7 @@ export const qk = {
   profile: (handle: string) => ['profile', handle] as const,
   circle: ['circle'] as const,
   mySongs: ['songs', 'mine'] as const,
+  song: (id: string) => ['song', id] as const,
   booth: ['booth'] as const,
   myLive: ['live', 'mine'] as const,
   notifications: ['notifications'] as const,
@@ -73,6 +74,10 @@ export const useCircle = () => useQuery({ queryKey: qk.circle, queryFn: () => un
 export const useMySongs = (kjId?: string) =>
   useQuery({ queryKey: [...qk.mySongs, kjId ?? null], queryFn: () => unwrap(api.songs.mine.$get({ query: kjId ? { kjId } : {} })), enabled: signedIn() });
 export type ListSong = NonNullable<ReturnType<typeof useMySongs>['data']>[number];
+
+export const useSong = (songId: string) =>
+  useQuery({ queryKey: qk.song(songId), queryFn: () => unwrap(api.songs.catalog[':songId'].$get({ param: { songId } })) });
+export type SongDetail = NonNullable<ReturnType<typeof useSong>['data']>;
 
 export const useBooth = () => useQuery({ queryKey: qk.booth, queryFn: () => unwrap(api.live.booth.$get()) });
 export type Booth = NonNullable<ReturnType<typeof useBooth>['data']>;

@@ -138,7 +138,11 @@ function LiveNight({ data }: { data: LiveData }) {
                         )}
                         <div className="min-w-0 pr-7">
                           {/* Wrap (balanced) instead of truncate: Wipe is inline-block, so `truncate` hard-clipped mid-glyph with no ellipsis */}
-                          <div className="font-marquee-sm text-xl text-balance break-words text-ink-paper sm:text-2xl">
+                          <Link
+                            to="/songs/$songId"
+                            params={{ songId: q.song.id }}
+                            className="font-marquee-sm block text-xl text-balance break-words text-ink-paper hover:underline decoration-ink-paper/35 underline-offset-4 sm:text-2xl"
+                          >
                             {isAccepted ? (
                               <Wipe className="block" color="text-wipe-ink" baseColor="text-ink-paper/25" delay={0.05} duration={0.55}>
                                 {q.song.title}
@@ -146,7 +150,7 @@ function LiveNight({ data }: { data: LiveData }) {
                             ) : (
                               q.song.title
                             )}
-                          </div>
+                          </Link>
                           <div className="mt-1 truncate text-xs font-medium text-ink-paper/75">{q.song.artist}</div>
                         </div>
                         <div className="mt-auto pt-3.5">
@@ -222,13 +226,13 @@ function LiveNight({ data }: { data: LiveData }) {
                   {list.map((s) => (
                     <div key={s.id} className="group flex items-center gap-3 px-4 py-2.5 transition hover:bg-booth-2/70">
                       {s.isGoTo ? <Star className="size-3.5 shrink-0 fill-tungsten text-tungsten" /> : <span className="size-3.5 shrink-0" />}
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-semibold text-chalk">{s.title}</div>
+                      <Link to="/songs/$songId" params={{ songId: s.id }} className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-semibold text-chalk transition hover:text-tungsten">{s.title}</div>
                         <div className="truncate text-xs text-chalk-muted">
                           {s.artist}
                           {s.inKjBook === false && <span className="text-chalk-faint"> · not in KJ book</span>}
                         </div>
-                      </div>
+                      </Link>
                       <Button
                         size="sm"
                         variant="secondary"
@@ -422,10 +426,10 @@ function SongBookSearch({ kj, action }: { kj: { id: string; displayName: string 
         <Card className="max-h-72 divide-y divide-line overflow-y-auto">
           {search.data.map((s) => (
             <div key={s.id} className="flex items-center gap-3 px-4 py-2.5">
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold text-chalk">{s.title}</div>
+              <Link to="/songs/$songId" params={{ songId: s.id }} className="min-w-0 flex-1 group">
+                <div className="truncate text-sm font-semibold text-chalk transition group-hover:text-tungsten">{s.title}</div>
                 <div className="truncate text-xs text-chalk-muted">{s.artist}</div>
-              </div>
+              </Link>
               {action(s.id)}
             </div>
           ))}

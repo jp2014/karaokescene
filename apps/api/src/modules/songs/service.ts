@@ -1,6 +1,9 @@
-import { and, asc, desc, eq, ilike, inArray, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { db, rowsOf, schema, type DB } from '../../db/client.ts';
+import { cardsById } from '../../lib/cards.ts';
 import { clock } from '../../lib/clock.ts';
+import type { User } from '../../lib/context.ts';
+import { notFound } from '../../lib/http.ts';
 import { newId } from '../../lib/ids.ts';
 import { parseSongbook } from './import.ts';
 
@@ -38,6 +41,86 @@ export const songCatalog = {
       : db.select({ song: S }).from(S).where(and(inCatalog, match));
     const rows = await base.orderBy(...byPopularity).limit(opts.limit ?? 50);
     return rows.map((r) => r.song);
+  },
+
+  /** Full song detail: scene stats, viewer status (songbook / KJ book), KJs carrying it (live first), and more by the artist. */
+  async detail(songId: string, viewer: User | null) {
+    const song = (await db.query.songs.findFirst({ where: eq(S.id, songId) })) ?? notFound('Song');
+    const [listStats, kjRows, viewerList, viewerKj, moreByArtist] = await Promise.all([
+      db
+        .select({
+          singerCount: sql<number>`count(*)`,
+          goToCount: sql<number>`coalesce(sum(case when ${L.isGoTo} then 1 else 0 end), 0)`,
+        })
+        .from(L)
+        .where(eq(L.songId, songId)),
+      db.select({ kjId: SB.kjId }).from(SB).where(eq(SB.songId, songId)),
+      viewer ? db.query.songListEntries.findFirst({ where: and(eq(L.userId, viewer.id), eq(L.songId, songId)) }) : Promise.resolve(undefined),
+      viewer?.role === 'kj'
+        ? db.query.songbookEntries.findFirst({ where: and(eq(SB.kjId, viewer.id), eq(SB.songId, songId)) })
+        : Promise.resolve(undefined),
+      db
+        .select()
+        .from(S)
+        .where(and(inCatalog, sql`lower(${S.artist}) = lower(${song.artist})`, ne(S.id, songId)))
+        .orderBy(...byPopularity)
+        .limit(6),
+    ]);
+
+    const kjIds = kjRows.map((r) => r.kjId);
+    const activeCutoff = clock.now() - 12 * 3600_000;
+    const [kjCards, activeSessions] = await Promise.all([
+      cardsById(kjIds),
+      kjIds.length
+        ? db
+            .select({ kjId: schema.kjSessions.kjId, venueId: schema.kjSessions.venueId })
+            .from(schema.kjSessions)
+            .where(and(inArray(schema.kjSessions.kjId, kjIds), isNull(schema.kjSessions.endedAt), gte(schema.kjSessions.startedAt, activeCutoff)))
+        : Promise.resolve([]),
+    ]);
+
+    const liveVenueIds = [...new Set(activeSessions.map((s) => s.venueId))];
+    const liveVenues = liveVenueIds.length
+      ? await db
+          .select({ id: schema.venues.id, slug: schema.venues.slug, name: schema.venues.name, neighborhood: schema.venues.neighborhood })
+          .from(schema.venues)
+          .where(inArray(schema.venues.id, liveVenueIds))
+      : [];
+    const venueById = new Map(liveVenues.map((v) => [v.id, v]));
+    const liveByKj = new Map(activeSessions.map((s) => [s.kjId, venueById.get(s.venueId) ?? null]));
+
+    const kjsWithSong = kjIds
+      .map((id) => {
+        const kj = kjCards.get(id);
+        if (!kj) return null;
+        return { kj, liveVenue: liveByKj.get(id) ?? null };
+      })
+      .filter((x): x is NonNullable<typeof x> => !!x)
+      .sort((a, b) => Number(!!b.liveVenue) - Number(!!a.liveVenue) || a.kj.displayName.localeCompare(b.kj.displayName));
+
+    const moreInGenre = moreByArtist.length
+      ? []
+      : await db
+          .select()
+          .from(S)
+          .where(and(inCatalog, eq(S.genre, song.genre), ne(S.id, songId)))
+          .orderBy(...byPopularity)
+          .limit(6);
+
+    return {
+      song,
+      stats: {
+        singerCount: Number(listStats[0]?.singerCount ?? 0),
+        goToCount: Number(listStats[0]?.goToCount ?? 0),
+        kjCount: kjIds.length,
+      },
+      inMyList: !!viewerList,
+      isGoTo: !!viewerList?.isGoTo,
+      inMyKjBook: !!viewerKj,
+      kjsWithSong,
+      moreByArtist,
+      moreInGenre,
+    };
   },
 
   /** Find a song by title+artist, creating it in the shared catalog if needed. */

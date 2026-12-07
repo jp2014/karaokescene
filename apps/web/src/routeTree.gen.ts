@@ -24,6 +24,7 @@ import { Route as SongsRouteImport } from './routes/songs'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as SharePostIdRouteImport } from './routes/share.$postId'
+import { Route as SongsSongIdRouteImport } from './routes/songs_.$songId'
 import { Route as UHandleRouteImport } from './routes/u.$handle'
 import { Route as VenuesSlugRouteImport } from './routes/venues.$slug'
 import { Route as QKindKeyRouteImport } from './routes/q.$kind.$key'
@@ -103,6 +104,11 @@ const SharePostIdRoute = SharePostIdRouteImport.update({
   path: '/share/$postId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SongsSongIdRoute = SongsSongIdRouteImport.update({
+  id: '/songs_/$songId',
+  path: '/songs/$songId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UHandleRoute = UHandleRouteImport.update({
   id: '/u/$handle',
   path: '/u/$handle',
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/wallet': typeof WalletRoute
   '/welcome': typeof WelcomeRoute
   '/share/$postId': typeof SharePostIdRoute
+  '/songs/$songId': typeof SongsSongIdRoute
   '/u/$handle': typeof UHandleRoute
   '/venues/$slug': typeof VenuesSlugRoute
   '/q/$kind/$key': typeof QKindKeyRoute
@@ -155,6 +162,7 @@ export interface FileRoutesByTo {
   '/wallet': typeof WalletRoute
   '/welcome': typeof WelcomeRoute
   '/share/$postId': typeof SharePostIdRoute
+  '/songs/$songId': typeof SongsSongIdRoute
   '/u/$handle': typeof UHandleRoute
   '/venues/$slug': typeof VenuesSlugRoute
   '/q/$kind/$key': typeof QKindKeyRoute
@@ -176,6 +184,7 @@ export interface FileRoutesById {
   '/wallet': typeof WalletRoute
   '/welcome': typeof WelcomeRoute
   '/share/$postId': typeof SharePostIdRoute
+  '/songs_/$songId': typeof SongsSongIdRoute
   '/u/$handle': typeof UHandleRoute
   '/venues/$slug': typeof VenuesSlugRoute
   '/q/$kind/$key': typeof QKindKeyRoute
@@ -198,6 +207,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/welcome'
     | '/share/$postId'
+    | '/songs/$songId'
     | '/u/$handle'
     | '/venues/$slug'
     | '/q/$kind/$key'
@@ -218,6 +228,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/welcome'
     | '/share/$postId'
+    | '/songs/$songId'
     | '/u/$handle'
     | '/venues/$slug'
     | '/q/$kind/$key'
@@ -238,6 +249,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/welcome'
     | '/share/$postId'
+    | '/songs_/$songId'
     | '/u/$handle'
     | '/venues/$slug'
     | '/q/$kind/$key'
@@ -259,6 +271,7 @@ export interface RootRouteChildren {
   WalletRoute: typeof WalletRoute
   WelcomeRoute: typeof WelcomeRoute
   SharePostIdRoute: typeof SharePostIdRoute
+  SongsSongIdRoute: typeof SongsSongIdRoute
   UHandleRoute: typeof UHandleRoute
   VenuesSlugRoute: typeof VenuesSlugRoute
   QKindKeyRoute: typeof QKindKeyRoute
@@ -371,6 +384,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SharePostIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/songs_/$songId': {
+      id: '/songs_/$songId'
+      path: '/songs/$songId'
+      fullPath: '/songs/$songId'
+      preLoaderRoute: typeof SongsSongIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/u/$handle': {
       id: '/u/$handle'
       path: '/u/$handle'
@@ -411,6 +431,7 @@ const rootRouteChildren: RootRouteChildren = {
   WalletRoute: WalletRoute,
   WelcomeRoute: WelcomeRoute,
   SharePostIdRoute: SharePostIdRoute,
+  SongsSongIdRoute: SongsSongIdRoute,
   UHandleRoute: UHandleRoute,
   VenuesSlugRoute: VenuesSlugRoute,
   QKindKeyRoute: QKindKeyRoute,

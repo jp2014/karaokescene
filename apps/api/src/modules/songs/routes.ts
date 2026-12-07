@@ -10,6 +10,7 @@ export const songRoutes = new Hono<AppEnv>()
     const { q, kjId } = c.req.valid('query');
     return c.json(await songCatalog.search(q, { kjId }));
   })
+  .get('/catalog/:songId', async (c) => c.json(await songCatalog.detail(c.req.param('songId'), c.get('viewer'))))
   .get('/mine', zValidator('query', z.object({ kjId: z.string().optional() })), async (c) => c.json(await songLists.forUser(requireViewer(c).id, c.req.valid('query').kjId)))
   .post('/mine/custom', zValidator('json', z.object({ title: z.string().min(1).max(120), artist: z.string().min(1).max(120) })), async (c) => {
     const { title, artist } = c.req.valid('json');

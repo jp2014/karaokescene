@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import { BookOpen, PenLine, Plus, Search, Sparkles, Star, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { BookOpen, PenLine, Plus, Search, Sparkles, Star, Trash2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useDebounced } from '~/lib/debounce';
 import { Avatar } from '~/components/Avatar';
 import { PremiumGate } from '~/components/Premium';
@@ -68,7 +68,12 @@ export function SongsPage() {
   const [kjOnly, setKjOnly] = useState(true);
   const filterKj = kj && kjOnly ? kj.id : undefined;
   const { data: songs, isLoading } = useMySongs(kj?.id);
-  const [q, setQ] = useState('');
+  const searchParams = useSearch({ from: '/songs' });
+  const navigate = useNavigate();
+  const [q, setQ] = useState(searchParams.q ?? '');
+  useEffect(() => {
+    if (searchParams.q) setQ(searchParams.q);
+  }, [searchParams.q]);
   const dq = useDebounced(q);
   const search = useQuery({ queryKey: ['song-search', dq, filterKj], queryFn: () => unwrap(api.songs.search.$get({ query: { q: dq, ...(filterKj ? { kjId: filterKj } : {}) } })), enabled: dq.length > 1 });
   const shown = (songs ?? []).filter((s) => !filterKj || s.inKjBook !== false);
@@ -115,19 +120,34 @@ export function SongsPage() {
         <div className="space-y-6">
           <div className="relative">
             <Search className="absolute top-3.5 left-3.5 size-4 text-chalk-faint" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search songs or artists to add…" className="h-11 w-full pl-10 text-sm" />
-            {search.isFetching && <Spinner className="absolute top-3 right-3.5" />}
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search songs or artists to add…" className="h-11 w-full pr-10 pl-10 text-sm" />
+            {search.isFetching ? (
+              <Spinner className="absolute top-3 right-3.5" />
+            ) : (
+              q && (
+                <button
+                  onClick={() => {
+                    setQ('');
+                    if (searchParams.q) navigate({ to: '/songs', search: {}, replace: true });
+                  }}
+                  aria-label="Clear song search"
+                  className="absolute top-2.5 right-2.5 rounded-md p-1 text-chalk-faint hover:bg-booth-3 hover:text-chalk cursor-pointer"
+                >
+                  <X className="size-4" />
+                </button>
+              )
+            )}
           </div>
           {dq.length > 1 && (
             <Card className="max-h-80 divide-y divide-line overflow-y-auto">
               {search.data?.map((s) => (
                 <div key={s.id} className="flex items-center gap-3 px-4 py-2.5">
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold">{s.title}</div>
+                  <Link to="/songs/$songId" params={{ songId: s.id }} className="min-w-0 flex-1 group">
+                    <div className="truncate text-sm font-semibold transition group-hover:text-tungsten">{s.title}</div>
                     <div className="truncate text-xs text-muted">
                       {s.artist} · {s.genre} · {s.decade}
                     </div>
-                  </div>
+                  </Link>
                   {mine.has(s.id) ? (
                     <Pill tone="live">On list</Pill>
                   ) : (
@@ -148,17 +168,17 @@ export function SongsPage() {
             <Card className="divide-y divide-line">
               {shown.map((s) => (
                 <div key={s.id} className="group flex items-center gap-3 px-4 py-3">
-                  <button onClick={() => goTo.mutate({ songId: s.id, on: !s.isGoTo })} aria-label="Toggle go-to song" title="Go-to song (KJs see these first)">
+                  <button onClick={() => goTo.mutate({ songId: s.id, on: !s.isGoTo })} aria-label="Toggle go-to song" title="Go-to song (KJs see these first)" className="cursor-pointer">
                     <Star className={cx('size-5 transition', s.isGoTo ? 'fill-gold text-gold' : 'text-faint hover:text-gold')} />
                   </button>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-semibold">{s.title}</div>
+                  <Link to="/songs/$songId" params={{ songId: s.id }} className="min-w-0 flex-1">
+                    <div className="truncate font-semibold transition hover:text-tungsten">{s.title}</div>
                     <div className="truncate text-sm text-muted">{s.artist}</div>
-                  </div>
+                  </Link>
                   <Pill tone="muted" className="hidden sm:inline-flex">
                     {s.genre}
                   </Pill>
-                  <button onClick={() => remove.mutate(s.id)} className="text-faint opacity-60 transition group-hover:opacity-100 hover:text-danger" aria-label="Remove">
+                  <button onClick={() => remove.mutate(s.id)} className="text-faint opacity-60 transition group-hover:opacity-100 hover:text-danger cursor-pointer" aria-label="Remove">
                     <Trash2 className="size-4" />
                   </button>
                 </div>
@@ -186,12 +206,12 @@ export function SongsPage() {
                   ))}
                 {recs.data?.map((s) => (
                   <div key={s.id} className="flex items-center gap-3 px-4 py-2.5">
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold">{s.title}</div>
+                    <Link to="/songs/$songId" params={{ songId: s.id }} className="min-w-0 flex-1 group">
+                      <div className="truncate text-sm font-semibold transition group-hover:text-tungsten">{s.title}</div>
                       <div className="truncate text-xs text-muted">
                         {s.artist} · on {s.popularity} lists
                       </div>
-                    </div>
+                    </Link>
                     <Button size="sm" variant="ghost" onClick={() => add.mutate(s.id)}>
                       <Plus className="size-4" />
                     </Button>

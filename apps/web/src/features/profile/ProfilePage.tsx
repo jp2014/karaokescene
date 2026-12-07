@@ -182,13 +182,13 @@ export function ProfileView({ p }: { p: Profile }) {
               {p.songList ? (
                 <Card className="divide-y divide-line">
                   {p.songList.slice(0, 12).map((s) => (
-                    <div key={s.id} className="flex items-center gap-3 px-4 py-2.5">
+                    <Link key={s.id} to="/songs/$songId" params={{ songId: s.id }} className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-booth-2">
                       {s.isGoTo ? <Star className="size-4 shrink-0 fill-gold text-gold" /> : <span className="size-4 shrink-0" />}
                       <div className="min-w-0">
                         <div className="truncate text-sm font-semibold">{s.title}</div>
                         <div className="truncate text-xs text-muted">{s.artist}</div>
                       </div>
-                    </div>
+                    </Link>
                   ))}
                   {!p.songList.length && <div className="p-4 text-sm text-muted">No songs yet.</div>}
                 </Card>
