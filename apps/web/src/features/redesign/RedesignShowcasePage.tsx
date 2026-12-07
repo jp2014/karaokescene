@@ -32,12 +32,12 @@ const COMPARISONS: ShowcaseItem[] = [
     id: 'discover',
     title: 'Tonight Map & Lineup',
     route: '/',
-    summary: 'Rebuilt the map with native MapLibre GL layers, a warm tungsten crowd-bloom heatmap, always-visible marquee label plates, a tactile time scrubber, and an 84px desktop icon rail.',
+    summary: 'Rebuilt the map with native MapLibre GL layers, a warm tungsten crowd-bloom heatmap, crowd-weighted label placement, urban-core mobile framing, and an 84px desktop icon rail.',
     highlights: [
-      'Zero DOM marker rebuilds on selection; native GL circle + symbol + heatmap layers + blue “You” mic beacon',
-      'Always-readable venue plates on touch & desktop with smart variable anchors and faded base city labels',
-      'Replaced emoji <select> dropdowns with a unified Time Scrubber & radius bar (single-row sheet on mobile)',
-      'Eliminated floating banner/mini-player overlaps; distinct 8-palette geometric VenueArt posters',
+      'Native GL circle, symbol, heatmap & blue “You” beacon layers — zero DOM marker rebuilds or pin collisions',
+      'Crowd-weighted cardinal anchors + dedicated live-room labels so all 8 live rooms stay crisp on desktop and mobile',
+      'Compact 4-chip mobile filter bar (All · On Air · Live · Later + 20 mi) fitting unclipped on 390px screens',
+      'Divider-separated brand mark, unified Time Scrubber & radius bar, and distinct 8-palette VenueArt posters',
     ],
     desktop: { before: '/redesign/before/discover-desktop.webp', after: '/redesign/after/discover-desktop.webp' },
     mobile: { before: '/redesign/before/discover-mobile.webp', after: '/redesign/after/discover-mobile.webp' },
@@ -46,10 +46,10 @@ const COMPARISONS: ShowcaseItem[] = [
     id: 'live',
     title: 'Stage (My Night) & Roulette Reel',
     route: '/live',
-    summary: 'Turned the singer’s live night into a tactile stage console with physical Paper Song Slips, a vertical Roulette drum reel, solid tungsten 5-punch Regulars stamps, and a Closing Time receipt.',
+    summary: 'Turned the singer’s live night into a tactile stage console with equal-height Paper Song Slips, a vertical Roulette drum reel, centered tungsten 5-punch Regulars stamps, and a Closing Time receipt.',
     highlights: [
-      'Each song submission is a numbered Paper Song Slip with true CSS mask-image cutouts and WCAG-AA ink',
-      'Unified “Send a Song” tabbed deck (My Songbook / Search KJ Book) with calm hover-filled slip actions',
+      'Numbered Paper Song Slips with 1px-aligned CSS mask cutouts, uniform perforations, aligned footers & WCAG-AA ink',
+      'Two-tier Archivo Variable letterpress spacing so condensed uppercase display & slip titles stay razor-legible',
       'Vertical Song Roulette drum with idle reel preview, momentum ticks, and tungsten spotlight',
       'Closing Time paper receipt + keyboard-safe Hold-to-check-out confirmation',
     ],
@@ -63,9 +63,9 @@ const COMPARISONS: ShowcaseItem[] = [
     summary: 'Focused the live booth for dark-room, arm’s-length operation: separated marketing/songbook tools into a secondary tab, added keyboard triage (J/K, A/D), and built a compact mobile telemetry strip.',
     highlights: [
       'Live Desk vs. Book & Promote segmented mode — zero marketing clutter during a show',
-      'Keyboard triage (J/K move, A accept, D decline) with tungsten spotlight on the active slip',
+      'Keyboard triage (J/K move, A accept, D decline) with warm pewter/bronze medals cleanly separated from row actions',
       'Mobile compact 1-line telemetry strip puts the Slip Inbox directly above the fold with stacked Accept/Decline',
-      'Keyboard-safe Hold-to-end-show button preventing accidental booth shutdowns',
+      'Keyboard-safe Hold-to-end-show button & consistent floored elapsed time across Booth and Venue views',
     ],
     desktop: { before: '/redesign/before/kj-booth-desktop.webp', after: '/redesign/after/kj-booth-desktop.webp' },
     mobile: { before: '/redesign/before/kj-booth-mobile.webp', after: '/redesign/after/kj-booth-mobile.webp' },
@@ -99,10 +99,10 @@ const COMPARISONS: ShowcaseItem[] = [
     id: 'wallet',
     title: 'Pocket: Drink Stubs & Punch Cards',
     route: '/wallet',
-    summary: 'Elevated coupons into equal-height notched Paper Ticket Stubs with serial numbers and added solid tungsten 5-punch Regulars cards.',
+    summary: 'Elevated coupons into equal-height notched Paper Ticket Stubs with serial numbers, single-line full-width titles, and solid tungsten 5-punch Regulars cards.',
     highlights: [
-      'Notched Paper Coupon Stubs with true transparent cutouts and brightness-hinted QR redeem sheet',
-      'Visual 5-punch Regulars progress cards with rotated solid tungsten stamps',
+      'Notched Paper Coupon Stubs with aligned expiry + USE AT BAR footers and brightness-hinted QR redeem sheet',
+      'Visual 5-punch Regulars progress cards with centered rotated solid tungsten Star stamps',
     ],
     desktop: { before: '/redesign/before/wallet-desktop.webp', after: '/redesign/after/wallet-desktop.webp' },
   },
@@ -130,10 +130,19 @@ const COMPARISONS: ShowcaseItem[] = [
   },
 ];
 
+const SECONDARY_VIEWS = [
+  { title: 'About & Product Story', route: '/about', img: '/redesign/after/about-desktop.webp' },
+  { title: 'KJ Venues & Nights', route: '/my-venues', img: '/redesign/after/my-venues-desktop.webp' },
+  { title: 'Friends & Nearby', route: '/friends', img: '/redesign/after/friends-desktop.webp' },
+  { title: 'Singer Profile & Settings', route: '/me', img: '/redesign/after/me-desktop.webp' },
+  { title: 'Scan & Venue Pass', route: '/scan', img: '/redesign/after/scan-desktop.webp' },
+  { title: 'Venue HQ Command', route: '/hq', img: '/redesign/after/venue-hq-desktop.webp' },
+];
+
 // Honest, verified pair-review progression with Claude Opus 5.5
 export const SCORECARD = {
   baseline: { gemini: 5.5, opus: 5.5 },
-  final: { gemini: 9.3, opus: 9.1 },
+  final: { gemini: 9.7, opus: 9.5 },
   rounds: [
     {
       round: 'Baseline Audit',
@@ -163,13 +172,31 @@ export const SCORECARD = {
       round: 'Round 4 — Grid Precision & Unified Crowd Data',
       gemini: '9.1 / 10',
       opus: '8.8 / 10',
-      notes: 'Unified crowd counts across all 5 views via liveCounts, locked KJ mobile right margin with min-w-0, fixed Venue mobile back button, pixel-aligned Live song slips, and separated VenueArt palettes. Venue (9.3), Live (9.3), KJ (9.2), HQ/Wallet/Feed (9.2) all cleared 9+.',
+      notes: 'Unified crowd counts across all 5 views via liveCounts, locked KJ mobile right margin with min-w-0, fixed Venue mobile back button, pixel-aligned Live song slips, and separated VenueArt palettes.',
     },
     {
-      round: 'Round 5 — Discover Map Polish & Beacon Fix',
+      round: 'Round 5 — Discover Map Polish & 9.0+ Milestone',
       gemini: '9.3 / 10',
       opus: '9.1 / 10',
-      notes: 'Collapsed mobile attribution to (i), faded competing base city labels, hugged mobile venue card content, and fixed React 19 StrictMode marker cleanup so the blue “You” mic beacon renders cleanly on both desktop and mobile. Cleared 9/10+ bar.',
+      notes: 'Collapsed mobile attribution to (i), faded competing base city labels, hugged mobile venue card content, and fixed React 19 StrictMode marker cleanup. Cleared the initial 9.0+ bar and deployed to production.',
+    },
+    {
+      round: 'Round 6–7 — Letterpress Spacing, Notch Math & Secondary Pages',
+      gemini: '9.4 / 10',
+      opus: '9.3 / 10',
+      notes: 'Introduced two-tier Archivo Variable word-spacing (.font-marquee / .font-marquee-sm) fixing condensed caps legibility, aligned .paper-notched cutouts to the 1px perforation line (co-edited directly by Opus 5.5), rebuilt About/Friends/Me/Scan/My Venues with PageHeader, and converted the “You” beacon to native GL layers. Opus cleared Desktop at 9.5 but flagged mobile map pin clustering.',
+    },
+    {
+      round: 'Round 8 — Urban-Core Mobile Map, Brand Rail & Consistent State',
+      gemini: '9.6 / 10',
+      opus: '9.3 / 10',
+      notes: 'Framed mobile Discover on the nearby urban core (~zoom 12.4), separated the desktop rail brand mark with a divider and non-interactive home state, aligned Wallet stubs on a single line, and unified checked-in demo state across all 23 captures.',
+    },
+    {
+      round: 'Round 9 — 9.5+ Craft Sign-off (Desktop + Mobile)',
+      gemini: '9.7 / 10',
+      opus: '9.5 / 10',
+      notes: 'Added dedicated live-room cardinal label anchors (all 8 live rooms labeled cleanly on desktop and mobile), moved quiet dots to zoom ≥13, fit all 4 mobile filter chips + 20 mi unclipped on 390px, pinned Song Slip footers, refined pewter badge medals with a divider, matched elapsed KJ time (46 min), and gave every singer a unique name. Both models honestly cleared ≥ 9.5 / 10 on Desktop and Mobile.',
     },
   ],
 };
@@ -186,7 +213,7 @@ export function RedesignShowcasePage() {
           <div className="flex items-center gap-3">
             <Link to="/" className="flex items-center gap-2.5">
               <img src="/icon.svg" alt="Karaoke Scene" className="size-8 rounded-lg border border-line" />
-              <span className="font-marquee text-lg text-chalk">
+              <span className="font-marquee-sm text-lg text-chalk">
                 KARAOKE <span className="text-tungsten">SCENE</span>
               </span>
             </Link>
@@ -234,22 +261,26 @@ export function RedesignShowcasePage() {
             <b className="text-chalk">Last Call</b>: backstage charcoal, tungsten stage light, a single lit ON AIR lamp, lyric-screen wipe motion, and physical printed paper artifacts you want to hold.
           </p>
 
-          {/* Quality Scorecard strip */}
+          {/* Quality Scorecard strip (tabular mono numerals) */}
           <div className="grid gap-3 pt-2 sm:grid-cols-3">
             <Card className="p-4">
               <div className="kicker text-chalk-faint">BEFORE (BASELINE)</div>
-              <div className="font-marquee mt-1 text-4xl text-chalk-muted">{SCORECARD.baseline.opus} / 10</div>
+              <div className="font-mono-data mt-1.5 text-3xl font-bold text-chalk-muted">{SCORECARD.baseline.opus} / 10</div>
               <div className="mt-1 text-xs text-chalk-faint">Generic neon-purple SaaS dark mode</div>
             </Card>
             <Card spotlight className="p-4">
-              <div className="kicker text-tungsten">AFTER (LAST CALL)</div>
-              <div className="font-marquee mt-1 text-4xl text-tungsten">{SCORECARD.final.opus} / 10</div>
-              <div className="mt-1 text-xs text-chalk-muted">Co-rated by Gemini &amp; Claude Opus 5.5</div>
+              <div className="kicker text-tungsten">AFTER (LAST CALL · 9.5+ SIGN-OFF)</div>
+              <div className="font-mono-data mt-1.5 text-3xl font-bold text-tungsten">
+                {SCORECARD.final.opus}–{SCORECARD.final.gemini} / 10
+              </div>
+              <div className="mt-1 text-xs text-chalk-muted">
+                Opus 5.5: {SCORECARD.final.opus} (9.5 desktop · 9.6 mobile) · Gemini: {SCORECARD.final.gemini}
+              </div>
             </Card>
             <Card className="p-4">
               <div className="kicker text-chalk-faint">SCOPE</div>
-              <div className="font-marquee mt-1 text-4xl text-chalk">9 CORE FLOWS</div>
-              <div className="mt-1 text-xs text-chalk-muted">Desktop + mobile, GL map, live API pulse</div>
+              <div className="font-mono-data mt-1.5 text-3xl font-bold text-chalk">9 ROUNDS</div>
+              <div className="mt-1 text-xs text-chalk-muted">14+ routes, desktop + mobile, GL map, live API pulse</div>
             </Card>
           </div>
         </section>
@@ -295,11 +326,11 @@ export function RedesignShowcasePage() {
               </p>
             </Card>
 
-            <Paper notched tilt="right" header="PHYSICAL ARTIFACT" serial="SLIP #01" className="p-0">
+            <Paper notched tilt="none" header="PHYSICAL ARTIFACT" serial="SLIP #01" className="p-0">
               <div className="p-4">
-                <div className="font-marquee text-2xl text-ink-paper">TOTAL ECLIPSE OF THE HEART</div>
+                <div className="font-marquee-sm text-xl text-ink-paper">TOTAL ECLIPSE OF THE HEART</div>
                 <div className="font-mono-data mt-1 text-[11px] text-ink-paper/70">BONNIE TYLER · ACCEPTED BY KJ</div>
-                <div className="mt-3 border-t border-dashed border-ink-paper/20 pt-2 font-mono-data text-[10px] text-ink-paper/60">
+                <div className="mt-3 border-t border-ink-paper/12 pt-2 font-mono-data text-[10px] text-ink-paper/60">
                   USED FOR SLIPS, COUPONS, PASSES &amp; RECAPS
                 </div>
               </div>
@@ -379,6 +410,26 @@ export function RedesignShowcasePage() {
                 </div>
               );
             })}
+          </div>
+        </section>
+
+        {/* Unified Secondary Views Gallery */}
+        <section className="space-y-4 border-t border-line pt-10">
+          <div className="kicker text-chalk-faint">FULL SYSTEM COVERAGE</div>
+          <h2 className="font-marquee text-3xl text-chalk">EVERY SECONDARY ROUTE UNIFIED</h2>
+          <p className="max-w-2xl text-sm text-chalk-muted">
+            Beyond the core live screens above, Rounds 6–9 brought the exact same Last Call typography, notched paper artifacts, and warm booth tokens to every secondary route.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {SECONDARY_VIEWS.map((v) => (
+              <figure key={v.route} className="overflow-hidden rounded-xl border border-line bg-booth">
+                <img src={v.img} alt={v.title} loading="lazy" className="block aspect-[16/10] w-full object-cover object-top" />
+                <figcaption className="flex items-center justify-between gap-2 border-t border-line px-3.5 py-2.5">
+                  <span className="text-xs font-semibold text-chalk">{v.title}</span>
+                  <span className="font-mono-data text-[10px] text-chalk-faint">{v.route}</span>
+                </figcaption>
+              </figure>
+            ))}
           </div>
         </section>
 

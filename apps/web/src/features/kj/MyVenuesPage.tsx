@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { Building2, CalendarClock, Lock, Megaphone, Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Button, Card, cx, EmptyState, PageLoader, Pill, Sheet, Toggle } from '~/components/ui';
+import { Button, Card, cx, EmptyState, PageHeader, PageLoader, Pill, Sheet, Toggle } from '~/components/ui';
 import { VenueArt } from '~/components/VenueArt';
 import { api, unwrap } from '~/lib/api';
 import { DAYS, dayTimeLabel, endAfter, fromTimeInput, hoursLabel, toTimeInput } from '~/lib/format';
@@ -18,17 +18,17 @@ export function MyVenuesPage() {
   if (isLoading || !data) return <PageLoader />;
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold">
-            My <span className="text-gradient">Venues</span>
-          </h1>
-          <p className="mt-1 text-muted">Set your hours at each venue. Auto Promote reminds you to share each night a day ahead.</p>
-        </div>
-        <Button variant="primary" onClick={() => setAdding(true)}>
-          <Plus className="size-4" /> Add a venue
-        </Button>
-      </div>
+      <PageHeader
+        kicker="KJ SCHEDULE"
+        title="MY"
+        accent="VENUES"
+        subtitle="Set your hours at each venue. Auto Promote reminds you to share each night a day ahead."
+        action={
+          <Button variant="paper" onClick={() => setAdding(true)}>
+            <Plus className="size-4" /> Add a venue
+          </Button>
+        }
+      />
       {data.length ? (
         <div className="grid gap-5 xl:grid-cols-2">
           {data.map((v) => (
@@ -56,11 +56,12 @@ function VenueCard({ v }: { v: MyVenue }) {
   return (
     <Card className="overflow-hidden">
       <div className="relative">
-        <VenueArt name={v.name} hue={v.hue} photoUrl={v.photoUrl} className="h-28" />
+        {/* `big` = banner mode: no centered monogram (it collided with the bottom-left venue title) */}
+        <VenueArt big name={v.name} hue={v.hue} photoUrl={v.photoUrl} className="h-28" />
         <div className="absolute inset-0 bg-gradient-to-t from-ink/90 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 flex items-end gap-2 p-4">
           <div className="min-w-0 flex-1">
-            <Link to="/venues/$slug" params={{ slug: v.slug }} className="block truncate font-display text-xl font-bold hover:underline">
+            <Link to="/venues/$slug" params={{ slug: v.slug }} className="font-marquee-sm block truncate text-xl text-chalk hover:underline">
               {v.name}
             </Link>
             <div className="truncate text-xs text-muted">

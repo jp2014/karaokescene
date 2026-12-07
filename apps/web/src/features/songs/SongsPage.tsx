@@ -17,7 +17,7 @@ function FreeAdd({ initialTitle }: { initialTitle: string }) {
   const [artist, setArtist] = useState('');
   const add = useAction(() => unwrap(api.songs.mine.custom.$post({ json: { title, artist } })), {
     invalidate: [qk.mySongs, ['recs']],
-    success: (s) => `Added “${s.title}” 🎶`,
+    success: (s) => `Added “${s.title}”`,
     onSuccess: () => {
       setTitle('');
       setArtist('');
@@ -76,7 +76,7 @@ export function SongsPage() {
   const mine = new Set(songs?.map((s) => s.id));
   const inv = [qk.mySongs, ['recs']];
 
-  const add = useAction((songId: string) => unwrap(api.songs.mine[':songId'].$put({ param: { songId } })), { invalidate: inv, success: 'Added to your list 🎶' });
+  const add = useAction((songId: string) => unwrap(api.songs.mine[':songId'].$put({ param: { songId } })), { invalidate: inv, success: 'Added to your songbook.' });
   const remove = useAction((songId: string) => unwrap(api.songs.mine[':songId'].$delete({ param: { songId } })), { invalidate: inv });
   const goTo = useAction((x: { songId: string; on: boolean }) => unwrap(api.songs.mine[':songId']['go-to'].$put({ param: { songId: x.songId }, json: { on: x.on } })), { invalidate: inv });
 
@@ -89,20 +89,23 @@ export function SongsPage() {
             MY <span className="text-tungsten">SONGBOOK</span>
           </h1>
           <p className="mt-1.5 text-sm text-chalk-muted">
-            Star your Signature songs so KJs see them first.{' '}
-            <Link to="/me" className="text-chalk underline decoration-line-strong underline-offset-4">
-              Visible to {me?.privacy.songList === 'everyone' ? 'everyone' : me?.privacy.songList === 'friends' ? 'friends' : 'only you'}
-            </Link>
+            Star your Signature songs so KJs see them first.
           </p>
         </div>
-        <Pill tone="gold">{songs?.length ?? 0} TRACKS</Pill>
+        <div className="flex flex-wrap items-center gap-3">
+          <Pill tone="gold">{songs?.length ?? 0} TRACKS</Pill>
+          <Link to="/me" className="whitespace-nowrap text-xs font-medium text-chalk-muted underline decoration-line-strong underline-offset-4 transition hover:text-chalk">
+            Visible to {me?.privacy.songList === 'everyone' ? 'everyone' : me?.privacy.songList === 'friends' ? 'friends' : 'only you'}
+          </Link>
+        </div>
       </div>
 
       {kj && live?.venue && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-cyan/30 bg-cyan/5 px-4 py-3 text-sm">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-tungsten/35 bg-booth px-4 py-3 text-sm">
           <Avatar user={kj} size="sm" />
-          <span className="min-w-0 flex-1">
-            You're at <b>{live.venue.name}</b> with {kj.displayName}. {kjOnly ? 'Showing only songs in their song book.' : 'Showing all songs.'}
+          <span className="min-w-0 flex-1 leading-snug text-chalk-muted">
+            You’re at <b className="text-chalk">{live.venue.name}</b> with <b className="whitespace-nowrap text-chalk">{kj.displayName}</b>.{' '}
+            {kjOnly ? 'Showing only songs in their song book.' : 'Showing all songs.'}
           </span>
           <Toggle on={kjOnly} onChange={setKjOnly} label="Only this KJ's songs" />
         </div>
@@ -111,9 +114,9 @@ export function SongsPage() {
       <div className="grid gap-8 [&>*]:min-w-0 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           <div className="relative">
-            <Search className="absolute top-3.5 left-4 size-5 text-faint" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search songs or artists to add…" className="h-12 w-full !rounded-2xl pl-12 text-base" />
-            {search.isFetching && <Spinner className="absolute top-3.5 right-4" />}
+            <Search className="absolute top-3.5 left-3.5 size-4 text-chalk-faint" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search songs or artists to add…" className="h-11 w-full pl-10 text-sm" />
+            {search.isFetching && <Spinner className="absolute top-3 right-3.5" />}
           </div>
           {dq.length > 1 && (
             <Card className="max-h-80 divide-y divide-line overflow-y-auto">

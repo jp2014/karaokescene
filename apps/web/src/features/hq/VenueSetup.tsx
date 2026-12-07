@@ -34,10 +34,11 @@ export function VenueSetup() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-3xl font-extrabold">
-          Set up your <span className="text-gradient">venue</span>
+        <div className="kicker text-chalk-faint">VENUE ONBOARDING</div>
+        <h1 className="font-marquee mt-1 text-4xl text-chalk sm:text-5xl">
+          Set up your <span className="text-tungsten">venue</span>
         </h1>
-        <p className="mt-1 text-muted">Bring your venue onto Karaoke Scene to post specials and events, reward singers with coupons and choose your KJs.</p>
+        <p className="mt-1.5 text-sm text-chalk-muted">Bring your venue onto Karaoke Scene to post specials and events, reward singers with coupons and choose your KJs.</p>
       </div>
 
       <Section title="Already listed by your KJ?" icon={<Search className="size-5 text-cyan" />}>

@@ -38,7 +38,7 @@ export function ago(ms: number, now = serverNow()) {
 }
 
 export function duration(ms: number) {
-  const m = Math.max(0, Math.round(ms / 60000));
+  const m = Math.max(0, Math.floor(ms / 60000));
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${m % 60}m`;
 }
 

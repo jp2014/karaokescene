@@ -15,6 +15,7 @@ import { ago, DAYS, DAYS_LONG, dateLabel, duration, hoursLabel, SCENE_TZ, server
 import { qk, useAction, useMe, useVenue, type VenueDetail } from '~/lib/queries';
 import { useLiveQueries } from '~/lib/realtime';
 import { DemoClaimSheet } from '~/lib/demo';
+import { locationStore } from '~/lib/location';
 import { PeakHours } from './PeakHours';
 
 const EVENT_TONE = { karaoke: 'violet', competition: 'gold', theme: 'pink', scene: 'cyan' } as const;
@@ -29,7 +30,16 @@ export function VenuePage() {
   const [qr, setQr] = useState(false);
   const inv = [qk.venue(slug), qk.me, ['venues'], qk.myLive];
 
-  const checkIn = useAction(() => unwrap(api.presence['check-in'].$post({ json: { venueId: d!.venue.id, method: 'manual' } })), { invalidate: inv, success: `Checked in. Have a great night! 🎤` });
+  const checkIn = useAction(
+    async () => {
+      const res = await unwrap(api.presence['check-in'].$post({ json: { venueId: d!.venue.id, method: 'manual' } }));
+      if (__DEMO__ && locationStore.get().mode === 'sim') {
+        locationStore.set({ sim: { lat: d!.venue.lat, lng: d!.venue.lng }, label: d!.venue.name });
+      }
+      return res;
+    },
+    { invalidate: inv, success: `Checked in. Have a great night! 🎤` },
+  );
   const checkOut = useAction(() => unwrap(api.presence['check-out'].$post()), { invalidate: inv, success: 'Checked out. See you next time!' });
   const fav = useAction((on: boolean) => unwrap(api.social.favorites[':type'][':id'].$put({ param: { type: 'venue', id: d!.venue.id }, json: { on } })), {
     invalidate: [qk.venue(slug), ['venues'], qk.circle],

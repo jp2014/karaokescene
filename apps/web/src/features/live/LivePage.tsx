@@ -123,8 +123,9 @@ function LiveNight({ data }: { data: LiveData }) {
                       tilt="none"
                       header={isAccepted ? 'ACCEPTED BY KJ' : 'IN BOOTH INBOX'}
                       serial={`SLIP #${String(idx + 1).padStart(2, '0')}`}
+                      className="flex h-full flex-col"
                     >
-                      <div className="relative flex flex-col p-4">
+                      <div className="relative flex flex-1 flex-col p-4">
                         {q.status === 'submitted' && (
                           <button
                             onClick={() => withdraw.mutate(q.id)}
@@ -136,9 +137,10 @@ function LiveNight({ data }: { data: LiveData }) {
                           </button>
                         )}
                         <div className="min-w-0 pr-7">
-                          <div className="font-marquee truncate text-2xl leading-[1.05] text-ink-paper">
+                          {/* Wrap (balanced) instead of truncate: Wipe is inline-block, so `truncate` hard-clipped mid-glyph with no ellipsis */}
+                          <div className="font-marquee-sm text-xl text-balance break-words text-ink-paper sm:text-2xl">
                             {isAccepted ? (
-                              <Wipe color="text-wipe-ink" baseColor="text-ink-paper/25" delay={0.05} duration={0.55}>
+                              <Wipe className="block" color="text-wipe-ink" baseColor="text-ink-paper/25" delay={0.05} duration={0.55}>
                                 {q.song.title}
                               </Wipe>
                             ) : (
@@ -147,12 +149,14 @@ function LiveNight({ data }: { data: LiveData }) {
                           </div>
                           <div className="mt-1 truncate text-xs font-medium text-ink-paper/75">{q.song.artist}</div>
                         </div>
-                        <div className="mt-3.5 flex items-center justify-between border-t border-dashed border-ink-paper/25 pt-2.5 font-mono-data text-[10px] font-bold uppercase">
-                          <span className={cx('flex items-center gap-1', isAccepted ? 'text-wipe-ink' : 'text-ink-paper/75')}>
-                            {isAccepted ? <CheckCircle2 className="size-3.5" /> : <Clock3 className="size-3.5" />}
-                            {isAccepted ? `Accepted ${ago(q.decidedAt ?? q.createdAt)}` : `Sent ${ago(q.createdAt)}`}
-                          </span>
-                          <span className="text-ink-paper/65">{q.source === 'roulette' ? 'ROULETTE' : q.source === 'kj' ? 'KJ PICK' : 'SONGBOOK'}</span>
+                        <div className="mt-auto pt-3.5">
+                          <div className="flex items-center justify-between border-t border-ink-paper/12 pt-2.5 font-mono-data text-[10px] font-bold uppercase">
+                            <span className={cx('flex items-center gap-1', isAccepted ? 'text-wipe-ink' : 'text-ink-paper/75')}>
+                              {isAccepted ? <CheckCircle2 className="size-3.5" /> : <Clock3 className="size-3.5" />}
+                              {isAccepted ? `Accepted ${ago(q.decidedAt ?? q.createdAt)}` : `Sent ${ago(q.createdAt)}`}
+                            </span>
+                            <span className="text-ink-paper/65">{q.source === 'roulette' ? 'ROULETTE' : q.source === 'kj' ? 'KJ PICK' : 'SONGBOOK'}</span>
+                          </div>
                         </div>
                       </div>
                     </Paper>
@@ -199,15 +203,19 @@ function LiveNight({ data }: { data: LiveData }) {
             ) : (
               <div className="space-y-3">
                 {hasBookInfo && data.kj && (
-                  <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-booth px-3.5 py-2.5 text-xs">
-                    <Toggle on={onlyKjBook} onChange={setOnlyKjBook} label="Only songs the KJ has" />
-                    <span className="flex-1 text-chalk-muted">
-                      In <b className="text-chalk">{data.kj.displayName}</b>’s book only
-                      {onlyKjBook && hidden > 0 && <span className="font-mono-data text-chalk-faint"> · {hidden} hidden</span>}
-                    </span>
-                    <Link to="/songs" className="font-mono-data font-semibold text-tungsten hover:underline">
-                      EDIT BOOK →
-                    </Link>
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-line bg-booth px-3.5 py-2.5 text-xs">
+                    <div className="flex items-center gap-2.5">
+                      <Toggle on={onlyKjBook} onChange={setOnlyKjBook} label="Only songs the KJ has" />
+                      <span className="text-chalk-muted">
+                        In <b className="text-chalk">{data.kj.displayName}</b>’s book only
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      {onlyKjBook && hidden > 0 && <span className="font-mono-data text-chalk-faint">{hidden} hidden</span>}
+                      <Link to="/songs" className="font-mono-data font-semibold text-tungsten hover:underline">
+                        EDIT BOOK →
+                      </Link>
+                    </div>
                   </div>
                 )}
                 <Card className="max-h-[420px] divide-y divide-line overflow-y-auto">
@@ -266,7 +274,7 @@ function LiveNight({ data }: { data: LiveData }) {
                   {Math.min(venue.myVisits, venue.regularAfter)}/{venue.regularAfter}
                 </span>
               </div>
-              {/* Tactile punch-card stamps */}
+              {/* Tactile punch-card stamps (centered Star SVG) */}
               <div className="mt-3.5 flex items-center justify-between gap-2">
                 {Array.from({ length: venue.regularAfter }).map((_, i) => {
                   const punched = i < venue.myVisits;
@@ -276,11 +284,11 @@ function LiveNight({ data }: { data: LiveData }) {
                       className={cx(
                         'grid size-11 place-items-center rounded-full border-2 font-mono-data transition',
                         punched
-                          ? 'border-tungsten bg-tungsten text-lg font-bold text-backstage -rotate-12 shadow'
+                          ? 'border-tungsten bg-tungsten text-backstage -rotate-12 shadow'
                           : 'border-dashed border-line-strong bg-backstage text-xs font-bold text-chalk-faint',
                       )}
                     >
-                      {punched ? '★' : i + 1}
+                      {punched ? <Star className="size-4 fill-current" /> : i + 1}
                     </span>
                   );
                 })}
@@ -303,14 +311,24 @@ function LiveNight({ data }: { data: LiveData }) {
             </Card>
           )}
 
-          {/* Room strip */}
-          {venue && venue.here.length > 0 && (
-            <Section kicker="SEND A SHOUT-OUT" title={`In the room (${venue.here.length})`}>
-              <div className="flex flex-wrap gap-2">
-                {venue.here
-                  .filter((u) => u.id !== me?.id)
-                  .slice(0, 18)
-                  .map((u) => (
+          {/* Room strip (exact other-singer count + incognito hint + +N overflow chip) */}
+          {venue && venue.here.length > 0 && (() => {
+            const others = venue.here.filter((u) => u.id !== me?.id);
+            const ghosts = Math.max(0, venue.crowd.count - venue.here.length);
+            const extra = Math.max(0, others.length - 18);
+            return (
+              <Section
+                kicker="SEND A SHOUT-OUT"
+                title={
+                  <>
+                    In the room{' '}
+                    <span className="font-mono-data text-sm font-medium text-chalk-muted">· {others.length}</span>
+                  </>
+                }
+                action={ghosts > 0 ? <span className="font-mono-data text-[10px] text-chalk-faint">+{ghosts} incognito</span> : undefined}
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  {others.slice(0, 18).map((u) => (
                     <button
                       key={u.id}
                       onClick={() => u.role === 'singer' && setPraiseTo(u)}
@@ -320,10 +338,16 @@ function LiveNight({ data }: { data: LiveData }) {
                       <Avatar user={u} size="md" />
                     </button>
                   ))}
-              </div>
-              <p className="font-mono-data text-[11px] text-chalk-faint">TAP A SINGER TO DROP A NAPKIN SHOUT-OUT</p>
-            </Section>
-          )}
+                  {extra > 0 && (
+                    <span className="font-mono-data grid size-10 place-items-center rounded-full border border-line bg-booth-2 text-xs font-semibold text-chalk-muted">
+                      +{extra}
+                    </span>
+                  )}
+                </div>
+                <p className="font-mono-data text-[11px] text-chalk-faint">TAP A SINGER TO DROP A NAPKIN SHOUT-OUT</p>
+              </Section>
+            );
+          })()}
         </aside>
       </div>
 

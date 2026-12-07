@@ -269,8 +269,22 @@ export const GALLERY_CAPTIONS = [
   ['💃', 'Dance floor at midnight'], ['🏆', 'Karaoke Cup finalists'], ['🌈', 'Pride night duets'], ['🍻', 'Cheers to the regulars'],
 ];
 
-/** Extra background singers so every live night has a believable crowd. */
-const FIRST = ['Alex', 'Jordan', 'Taylor', 'Morgan', 'Casey', 'Riley', 'Jamie', 'Avery', 'Quinn', 'Parker', 'Drew', 'Reese', 'Skyler', 'Cameron', 'Logan', 'Harper', 'Rowan', 'Blake', 'Shawn', 'Kendall', 'Micah', 'Toni', 'Bailey', 'Emerson', 'Sage'];
+/** Extra background singers so every live night has a believable, non-repeating crowd. */
+const FIRST = [
+  'Alex', 'Jordan', 'Taylor', 'Morgan', 'Casey', 'Riley', 'Jamie', 'Avery', 'Quinn', 'Parker',
+  'Drew', 'Reese', 'Skyler', 'Cameron', 'Logan', 'Harper', 'Rowan', 'Blake', 'Shawn', 'Kendall',
+  'Micah', 'Toni', 'Bailey', 'Emerson', 'Sage', 'Nolan', 'Tessa', 'Gavin', 'Maya', 'Caleb',
+  'Sienna', 'Owen', 'Clara', 'Miles', 'Nadia', 'Cole', 'Ruby', 'Grant', 'Elena', 'Brett',
+  'Naomi', 'Evan', 'Maren', 'Levi', 'Jules', 'Dean', 'Sadie', 'Toby', 'Lola', 'Wade',
+  'Keira', 'Seth', 'Zara', 'Theo', 'Paige', 'Dante', 'Phoebe', 'Hector', 'Cora', 'Vince',
+  'Alina', 'Bram', 'Kira', 'Joel', 'Nora', 'Rory', 'Talia', 'Reid', 'Mina', 'Gabe',
+  'Sloane', 'Finn', 'Alma', 'Cruz',
+];
 const LAST = ['Anderson', 'Schmidt', 'Johnson', 'Larsen', 'Meyer', 'Svoboda', 'Ramirez', 'Kaufman', 'Novotny', 'Hoffman', 'Weber', 'Dvorak', 'Jensen', 'Garcia', 'Murphy'];
-const EMOJI = ['🎵', '🎶', '🌈', '🍕', '🐱', '🦊', '🌮', '🍀', '🎲', '🛼', '🧃', '🌶️', '🐝', '🍉', '🎈'];
-export const EXTRA_SINGERS: [string, string][] = Array.from({ length: 74 }, (_, i) => [`${FIRST[i % FIRST.length]} ${LAST[(i * 7) % LAST.length]}`, EMOJI[i % EMOJI.length]]);
+const EMOJI = [
+  '🎵', '🎶', '🌈', '🍕', '🐱', '🦊', '🌮', '🍀', '🎲', '🛼',
+  '🧃', '🌶️', '🐝', '🍉', '🎈', '🎧', '🎹', '🎺', '🎻', '🥁',
+  '🦁', '🐼', '🐨', '🦉', '🦄', '🐙', '🦋', '🌻', '🌵', '🍑',
+  '🍋', '🍓', '🥨', '🍩', '☕', '⚡', '🌙', '⭐', '🪩', '🎯',
+];
+export const EXTRA_SINGERS: [string, string][] = Array.from({ length: 74 }, (_, i) => [`${FIRST[i]} ${LAST[(i * 7) % LAST.length]}`, EMOJI[i % EMOJI.length]]);

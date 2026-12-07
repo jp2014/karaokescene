@@ -16,10 +16,11 @@ export function SharePage() {
   return (
     <div className="mx-auto max-w-lg space-y-5">
       <div>
-        <h1 className="text-3xl font-extrabold">
-          Share <span className="text-gradient">{post.venue.name}</span>
+        <div className="kicker text-chalk-faint">SHARE REMINDER</div>
+        <h1 className="font-marquee mt-1 text-4xl text-chalk">
+          Share <span className="text-tungsten">{post.venue.name}</span>
         </h1>
-        <p className="mt-1 text-muted">Your reminder is ready. Edit it if you like, then share it wherever your crowd is.</p>
+        <p className="mt-1.5 text-sm text-chalk-muted">Your reminder is ready. Edit it if you like, then share it wherever your crowd is.</p>
       </div>
       <Card className="p-5">
         <ShareTargets text={post.body} url={venueUrl(post.venue.slug)} />

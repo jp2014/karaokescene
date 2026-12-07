@@ -62,15 +62,39 @@ function navFor(me: Me): NavItem[] {
   ];
 }
 
-function BrandMark({ showWordmark }: { showWordmark?: boolean }) {
-  return (
-    <Link to="/" className="group flex items-center gap-2.5 whitespace-nowrap">
-      <img src="/icon.svg" alt="Karaoke Scene" className="size-9 shrink-0 rounded-lg border border-line transition group-hover:border-tungsten/50" />
+function homeFor(me: Me | undefined) {
+  if (me?.role === 'kj') return '/kj';
+  if (me?.role === 'venue') return '/hq';
+  return '/';
+}
+
+function BrandMark({ showWordmark, to, onHome }: { showWordmark?: boolean; to: string; onHome?: boolean }) {
+  const inner = (
+    <>
+      <img
+        src="/icon.svg"
+        alt="Karaoke Scene"
+        className={cx('size-9 shrink-0 rounded-lg transition', !onHome && 'group-hover:ring-1 group-hover:ring-tungsten/50')}
+      />
       {showWordmark && (
-        <span className="font-marquee text-xl tracking-tight text-chalk">
+        <span className="font-marquee-sm text-xl text-chalk">
           KARAOKE <span className="text-tungsten">SCENE</span>
         </span>
       )}
+    </>
+  );
+
+  if (onHome) {
+    return (
+      <div className="flex items-center gap-2.5 whitespace-nowrap select-none" aria-label="Karaoke Scene">
+        {inner}
+      </div>
+    );
+  }
+
+  return (
+    <Link to={to} title="Karaoke Scene — Home" className="group flex items-center gap-2.5 whitespace-nowrap rounded-lg">
+      {inner}
     </Link>
   );
 }
@@ -96,6 +120,8 @@ export function AppShell() {
   }, []);
 
   const nav = me ? navFor(me) : [];
+  const homePath = homeFor(me);
+  const onHome = path === homePath;
   const isActive = (to: string) => (to === '/' ? path === '/' : path.startsWith(to));
   const unread = notes?.unread ?? 0;
   const fullBleed = path === '/';
@@ -104,12 +130,14 @@ export function AppShell() {
     <div className="min-h-dvh lg:pl-[84px]">
       {/* Desktop 84px Icon Rail */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[84px] flex-col items-center border-r border-line bg-backstage/95 py-4 lg:flex">
-        <BrandMark />
+        <div className="flex flex-col items-center border-b border-line pb-3.5">
+          <BrandMark to={homePath} onHome={onHome} />
+        </div>
 
         <button
           onClick={() => setCmdOpen(true)}
           title="Search & Jump (⌘K)"
-          className="mt-4 grid size-10 place-items-center rounded-lg border border-line bg-booth text-chalk-muted transition hover:border-line-strong hover:text-chalk cursor-pointer"
+          className="mt-3.5 grid size-10 place-items-center rounded-lg border border-line bg-booth text-chalk-muted transition hover:border-line-strong hover:text-chalk cursor-pointer"
         >
           <Search className="size-4" />
         </button>
@@ -194,7 +222,7 @@ export function AppShell() {
 
       {/* Mobile top bar (clean: brand + search + bell) */}
       <header className="glass sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-line px-4 py-2.5 pt-safe lg:hidden">
-        <BrandMark showWordmark />
+        <BrandMark showWordmark to={homePath} onHome={onHome} />
         <div className="flex items-center gap-1">
           <IconBtn onClick={() => setCmdOpen(true)} label="Search">
             <Search className="size-[19px]" />
@@ -221,7 +249,7 @@ export function AppShell() {
       </main>
 
       {/* Mobile 5-tab contextual bar */}
-      {me && <BottomTabs me={me} isActive={isActive} />}
+      {me && <BottomTabs me={me} path={path} isActive={isActive} />}
 
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} me={me} />
       <NotificationsSheet open={notesOpen} onClose={() => setNotesOpen(false)} />
@@ -262,7 +290,7 @@ function DesktopStageStrip({ currentPath }: { currentPath: string }) {
     >
       <div className="flex items-center gap-3">
         <Pill tone="gold">CHECKED IN</Pill>
-        <span className="font-marquee text-base text-chalk">{data.venue.name}</span>
+        <span className="font-marquee-sm text-base text-chalk">{data.venue.name}</span>
         <span className="font-mono-data text-chalk-muted">{statusText}</span>
       </div>
       <span className="font-mono-data font-bold text-tungsten uppercase">Open Stage →</span>
@@ -270,7 +298,7 @@ function DesktopStageStrip({ currentPath }: { currentPath: string }) {
   );
 }
 
-function BottomTabs({ me, isActive }: { me: Me; isActive: (to: string) => boolean }) {
+function BottomTabs({ me, path, isActive }: { me: Me; path: string; isActive: (to: string) => boolean }) {
   const tab = (to: string, label: string, icon: typeof Home, live = false) => ({ to, label, icon, live });
   const youTab = tab('/me', 'You', User);
   const [left, right] =
@@ -283,7 +311,8 @@ function BottomTabs({ me, isActive }: { me: Me; isActive: (to: string) => boolea
   const centerIsStage = me.role === 'singer' && !!me.checkin;
 
   const Tab = (t: (typeof left)[number]) => {
-    const active = isActive(t.to);
+    // On mobile, Pocket (/wallet) and Friends (/friends) live under the You tab for singers.
+    const active = isActive(t.to) || (t.to === '/me' && me.role === 'singer' && (path.startsWith('/wallet') || path.startsWith('/friends')));
     return (
       <Link
         key={t.to}

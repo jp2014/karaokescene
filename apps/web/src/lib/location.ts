@@ -1,7 +1,7 @@
 import { createStore } from './store';
 
 export type LatLng = { lat: number; lng: number };
-export const OMAHA: LatLng = { lat: 41.2565, lng: -95.9345 };
+export const OMAHA: LatLng = { lat: 41.2445, lng: -95.9455 };
 
 /**
  * Where the app thinks you are: the device's GPS. The local demo can also use a simulated

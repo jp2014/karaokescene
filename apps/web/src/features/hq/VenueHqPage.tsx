@@ -69,15 +69,9 @@ function Hq({ d }: { d: VenueDetail }) {
         </div>
       </div>
 
-      {/* Live Pulse Bar */}
+      {/* Live Pulse Bar (all 4 stats share one Stat baseline) */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-lg border border-line bg-booth p-3.5">
-          <div className="kicker text-chalk-faint">Room crowd</div>
-          <div className="mt-1.5 flex items-baseline gap-3">
-            <span className="font-mono-data text-3xl font-bold text-chalk">{d.crowd.count}</span>
-            <BusyMeter level={d.crowd.level} compact />
-          </div>
-        </div>
+        <Stat label="Room crowd" value={d.crowd.count} sub={<BusyMeter level={d.crowd.level} compact />} />
         <Stat
           label="Going today"
           value={d.whosGoing ? d.whosGoing[0]?.count ?? 0 : <Lock className="mt-1 size-5 text-tungsten" />}
@@ -89,9 +83,9 @@ function Hq({ d }: { d: VenueDetail }) {
           sub={d.whosGoing ? 'Upcoming RSVPs' : 'Premier insight'}
         />
         <Stat
-          label="KJ on-site"
+          label={d.kjNow ? 'KJ on since' : 'KJ on-site'}
           dot={d.kjNow ? 'onair' : undefined}
-          value={d.kjNow ? 'On Air' : '—'}
+          value={d.kjNow ? timeLabel(d.kjNow.since) : '—'}
           sub={d.kjNow ? d.kjNow.kj.displayName : d.isLive ? 'Not checked in yet' : 'Off air'}
         />
       </div>
@@ -338,7 +332,7 @@ function RewardSingers({ d }: { d: VenueDetail }) {
                 <Avatar user={u} size="sm" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold text-chalk">{u.displayName}</div>
-                  <div className="font-mono-data text-[11px] text-chalk-muted">here {ago(u.checkedInAt)}</div>
+                  <div className="text-xs text-chalk-muted">Checked in {ago(u.checkedInAt)}</div>
                 </div>
                 <Button size="sm" variant="secondary" onClick={() => setTo(u)}>
                   <Ticket className="size-3.5 text-tungsten" /> Coupon

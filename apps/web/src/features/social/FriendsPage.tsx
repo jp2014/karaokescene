@@ -4,7 +4,7 @@ import { Ban, Check, Heart, Megaphone, PartyPopper, Radar, Search, UserPlus, X }
 import { useState } from 'react';
 import { useDebounced } from '~/lib/debounce';
 import { Avatar, UserRow } from '~/components/Avatar';
-import { Button, Card, cx, EmptyState, PageLoader, Pill, Section, Segmented, Sheet } from '~/components/ui';
+import { Button, Card, cx, EmptyState, PageHeader, PageLoader, Pill, Section, Segmented, Sheet } from '~/components/ui';
 import { VenueArt } from '~/components/VenueArt';
 import { api, unwrap } from '~/lib/api';
 import { DAYS } from '~/lib/format';
@@ -27,52 +27,56 @@ function SingerFriends() {
   const inv = [qk.circle, ['profile']];
   const respond = useAction((x: { id: string; accept: boolean }) => unwrap(api.social.friends[':userId'].respond.$post({ param: { userId: x.id }, json: { accept: x.accept } })), {
     invalidate: inv,
-    success: (_, x) => (x.accept ? 'Friend added 🤝' : 'Request declined'),
+    success: (_, x) => (x.accept ? 'Friend added.' : 'Request declined.'),
   });
   const unblock = useAction((id: string) => unwrap(api.social.blocks[':userId'].$put({ param: { userId: id }, json: { on: false } })), { invalidate: inv, success: 'Unblocked' });
 
   if (isLoading || !c) return <PageLoader />;
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold">Your people</h1>
-          <p className="mt-1 text-muted">Friends, favorite KJs and venues, and the people you'd rather not see.</p>
-        </div>
-        <Segmented
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'friends', label: `Friends ${c.friends.length}` },
-            { value: 'find', label: 'Find' },
-            { value: 'favorites', label: 'Favorites' },
-            { value: 'blocked', label: 'Blocked' },
-          ]}
-        />
-      </div>
+      <PageHeader
+        kicker="THE SCENE"
+        title="YOUR"
+        accent="PEOPLE"
+        subtitle="Friends, favorite KJs and venues, and privacy controls."
+        action={
+          <Segmented
+            size="sm"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'friends', label: `Friends ${c.friends.length}` },
+              { value: 'find', label: 'Find' },
+              { value: 'favorites', label: 'Favorites' },
+              { value: 'blocked', label: 'Blocked' },
+            ]}
+          />
+        }
+      />
 
       {tab === 'friends' && (
         <div className="grid gap-6 [&>*]:min-w-0 lg:grid-cols-[1fr_360px]">
-          <div className="space-y-3">
+          {/* Both columns open with kicker + title so their tops share one baseline */}
+          <Section kicker="Your crew" title={`Friends · ${c.friends.length}`}>
             {c.friends.length > 0 && (
-              <Card className="flex items-center gap-3 border-pink/30 bg-pink/5 p-4">
-                <PartyPopper className="size-6 shrink-0 text-pink" />
+              <Card spotlight className="flex items-center gap-3 p-4">
+                <PartyPopper className="size-5 shrink-0 text-tungsten" />
                 <div className="min-w-0 flex-1 text-sm">
-                  <div className="font-semibold">Invite friends out</div>
-                  <div className="text-muted">Pick a night and a venue. They get an invite and can say they're going.</div>
+                  <div className="font-semibold text-chalk">Invite friends out</div>
+                  <div className="text-chalk-muted">Pick a night and a venue. They get an invite and can RSVP.</div>
                 </div>
-                <Button variant="primary" size="sm" onClick={() => setInviting(true)}>
+                <Button variant="paper" size="sm" onClick={() => setInviting(true)}>
                   Invite out
                 </Button>
               </Card>
             )}
             <Card className="p-2">
-              {c.friends.length ? c.friends.map((f) => <UserRow key={f.id} user={f} />) : <EmptyState icon="👋" title="No friends yet" body="Scan someone's QR card at a show, or find them by name." />}
+              {c.friends.length ? c.friends.map((f) => <UserRow key={f.id} user={f} />) : <EmptyState icon={<UserPlus className="size-5" />} title="No friends yet" body="Scan someone’s pass at a show, or find them by name." />}
             </Card>
-          </div>
+          </Section>
           <div className="space-y-6">
             {c.incoming.length > 0 && (
-              <Section title={`Requests · ${c.incoming.length}`}>
+              <Section kicker="Incoming" title={`Requests · ${c.incoming.length}`}>
                 <Card className="p-2">
                   {c.incoming.map((f) => (
                     <UserRow
@@ -94,7 +98,7 @@ function SingerFriends() {
               </Section>
             )}
             {c.outgoing.length > 0 && (
-              <Section title="Sent">
+              <Section kicker="Outgoing" title="Sent">
                 <Card className="p-2">
                   {c.outgoing.map((f) => (
                     <UserRow key={f.id} user={f} sub="Request pending" />
@@ -187,7 +191,7 @@ function InviteOutSheet({ open, onClose, friends }: { open: boolean; onClose: ()
           <div className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">Where</div>
           <div className="grid max-h-48 gap-1.5 overflow-y-auto">
             {options.map((v) => (
-              <button key={v.id} onClick={() => setVenueId(v.id)} className={cx('flex items-center gap-3 rounded-2xl border p-2 text-left', venue?.id === v.id ? 'border-pink bg-pink/10' : 'border-line')}>
+              <button key={v.id} onClick={() => setVenueId(v.id)} className={cx('flex items-center gap-3 rounded-lg border p-2 text-left', venue?.id === v.id ? 'border-tungsten/60 bg-tungsten/10' : 'border-line')}>
                 <VenueArt name={v.name} hue={v.hue} photoUrl={v.photoUrl} className="size-9 shrink-0 rounded-lg" />
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">{v.name}</span>
                 <span className="text-xs text-muted">{v.distanceMi} mi</span>
@@ -227,41 +231,39 @@ function SingersNearYou() {
     queryFn: () => unwrap(api.presence['singers-near'].$get({ query: { lat: String(loc.current.lat), lng: String(loc.current.lng), radiusMi: radius } })),
   });
   const promote = useAction(() => unwrap(api.presence['promote-tonight'].$post({ json: { lat: loc.current.lat, lng: loc.current.lng, radiusMi: Number(radius) } })), {
-    success: (r) => (r.sent ? `Tonight's show sent to ${r.sent} singers nearby 📣` : `Everyone nearby already got tonight's ping (${r.skipped})`),
+    success: (r) => (r.sent ? `Tonight’s show sent to ${r.sent} singers nearby.` : `Everyone nearby already got tonight’s ping (${r.skipped}).`),
   });
   const out = near.data?.filter((u) => u.checkedInVenueId).length ?? 0;
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold">
-            Singers <span className="text-gradient">near you</span>
-          </h1>
-          <p className="mt-1 text-muted">Singers within about {radius} miles of {loc.label}. Distances use approximate areas. People in Ghost Mode never show up here.</p>
-        </div>
-        <Segmented value={radius} onChange={setRadius} options={[{ value: '5', label: '5 mi' }, { value: '10', label: '10 mi' }, { value: '20', label: '20 mi' }]} />
-      </div>
-      <Card glow="pink" className="flex flex-wrap items-center gap-4 border-pink/40 p-5">
-        <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-pink/15 text-pink">
-          <Megaphone className="size-6" />
+      <PageHeader
+        kicker="RADAR"
+        title="SINGERS"
+        accent="NEAR YOU"
+        subtitle={`Singers within about ${radius} miles of ${loc.label}. People in Ghost Mode never appear here.`}
+        action={<Segmented size="sm" value={radius} onChange={setRadius} options={[{ value: '5', label: '5 mi' }, { value: '10', label: '10 mi' }, { value: '20', label: '20 mi' }]} />}
+      />
+      <Card spotlight className="flex flex-wrap items-center gap-4 p-5">
+        <div className="grid size-11 shrink-0 place-items-center rounded-lg border border-tungsten/35 bg-tungsten/15 text-tungsten">
+          <Megaphone className="size-5" />
         </div>
         <div className="min-w-48 flex-1">
-          <div className="font-semibold">Promote tonight</div>
-          <div className="text-sm text-muted">Send tonight's show to singers within about {radius} miles of the show’s venue. Each singer gets it once per night.</div>
+          <div className="font-semibold text-chalk">Promote tonight</div>
+          <div className="text-sm text-chalk-muted">Send tonight’s show to singers within about {radius} miles of your venue. Once per night.</div>
         </div>
-        <Button variant="primary" loading={promote.isPending} onClick={() => promote.mutate(undefined)}>
+        <Button variant="paper" loading={promote.isPending} onClick={() => promote.mutate(undefined)}>
           <Megaphone className="size-4" /> Promote tonight
         </Button>
       </Card>
-      <div className="flex gap-3">
-        <Pill tone="cyan">
-          <Radar className="size-3" /> {near.data?.length ?? '…'} nearby
+      <div className="flex gap-2.5">
+        <Pill tone="default">
+          <Radar className="size-3 text-tungsten" /> {near.data?.length ?? '…'} nearby
         </Pill>
-        <Pill tone="live">{out} out singing now</Pill>
+        <Pill tone="gold">{out} out singing now</Pill>
       </div>
       <Card className="p-2">
         {near.data?.map((u) => <UserRow key={u.id} user={u} sub={`About ${u.distanceMi} mi away${u.checkedInVenueId ? ' · out singing now' : ''}`} />)}
-        {near.data?.length === 0 && <EmptyState icon="🌙" title="No one nearby" body="Try a bigger radius." />}
+        {near.data?.length === 0 && <EmptyState icon={<Radar className="size-5" />} title="No one nearby" body="Try a wider radius." />}
       </Card>
     </div>
   );

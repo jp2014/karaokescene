@@ -65,7 +65,7 @@ function StartShow({ b }: { b: Booth }) {
               <VenueArt name={v.name} hue={v.hue} photoUrl={v.photoUrl} className="h-28" />
               <div className="flex items-center gap-3 p-4">
                 <div className="min-w-0 flex-1">
-                  <div className="font-marquee truncate text-2xl text-chalk">{v.name}</div>
+                  <div className="font-marquee-sm truncate text-xl text-chalk">{v.name}</div>
                   <div className="font-mono-data text-xs text-chalk-muted">{v.neighborhood}</div>
                 </div>
                 <Button variant="primary" onClick={() => start.mutate(v.id)} loading={start.isPending && start.variables === v.id}>
@@ -179,23 +179,38 @@ function LiveBooth({ b }: { b: LiveBoothData }) {
           </div>
         </div>
 
-        {/* Mobile compact 1-line telemetry strip (keeps Slip Inbox above the fold!) */}
-        <div className="relative flex items-center justify-between gap-2 border-t border-line bg-backstage/55 px-4 py-2 font-mono-data text-[11px] text-chalk-muted sm:hidden">
-          <span><b className="text-chalk">{b.singers.length}</b> IN</span>
+        {/* Mobile compact 1-line telemetry strip (even spacing, matching desktop labels) */}
+        <div className="relative flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-line bg-backstage/55 px-4 py-2 font-mono-data text-[11px] text-chalk-muted sm:hidden">
+          <span><b className="text-chalk">{b.singers.length}</b> HERE</span>
           <span className="text-chalk-faint">·</span>
-          <span><b className="text-chalk">{b.submitted.length}</b> SLIPS</span>
+          <span><b className="text-chalk">{b.submitted.length}</b> INBOX</span>
           <span className="text-chalk-faint">·</span>
-          <span><b className="text-chalk">{b.accepted.length}</b> OK</span>
+          <span><b className="text-chalk">{b.accepted.length}</b> ACCEPTED</span>
           <span className="text-chalk-faint">·</span>
           <span><b className="text-chalk">{duration(serverNow() - b.session.startedAt).toUpperCase()}</b></span>
         </div>
 
-        {/* Desktop 4-stat grid (consistent chalk mono values, subtle status dots) */}
+        {/* Desktop 4-stat grid (consistent chalk mono values, matching unit typography) */}
         <div className="relative hidden grid-cols-4 gap-3 px-6 pb-6 sm:grid">
           <Stat label="In the room" value={b.singers.length} />
           <Stat label="Inbox slips" value={b.submitted.length} dot={b.submitted.length > 0 ? 'tungsten' : undefined} />
           <Stat label="Accepted" value={b.accepted.length} dot="wipe" />
-          <Stat label="On air" value={duration(serverNow() - b.session.startedAt)} dot="onair" />
+          <Stat
+            label="On air"
+            dot="onair"
+            value={(() => {
+              const d = duration(serverNow() - b.session.startedAt);
+              const m = /^(\d+)\s*(.+)$/.exec(d);
+              return m ? (
+                <>
+                  {m[1]}
+                  <span className="ml-1 text-[0.52em] font-semibold tracking-[0.1em] text-chalk-muted uppercase">{m[2]}</span>
+                </>
+              ) : (
+                d
+              );
+            })()}
+          />
         </div>
       </Card>
 
@@ -232,16 +247,22 @@ function LiveBooth({ b }: { b: LiveBoothData }) {
                       <div className="flex min-w-0 flex-1 items-center gap-3">
                         <Avatar user={q.singer} size="md" />
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="truncate font-display text-base font-bold text-chalk">{q.song.title}</span>
-                            {q.source === 'roulette' && (
-                              <span className="font-mono-data shrink-0 rounded-sm border border-tungsten/40 bg-tungsten/12 px-1.5 py-0.5 text-[9px] font-bold text-tungsten uppercase">
-                                Roulette
-                              </span>
-                            )}
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span className="truncate font-display text-base font-bold text-chalk">{q.song.title}</span>
+                              {q.source === 'roulette' && (
+                                <span className="font-mono-data shrink-0 rounded-sm border border-tungsten/40 bg-tungsten/12 px-1.5 py-0.5 text-[9px] font-bold text-tungsten uppercase">
+                                  Roulette
+                                </span>
+                              )}
+                            </div>
+                            <span className="font-mono-data shrink-0 whitespace-nowrap text-[11px] text-chalk-faint sm:hidden">
+                              {ago(q.createdAt)}
+                            </span>
                           </div>
                           <div className="font-mono-data mt-0.5 truncate text-xs text-chalk-muted">
-                            {q.song.artist} · <span className="text-chalk">{q.singer.displayName}</span> · {ago(q.createdAt)}
+                            {q.song.artist} · <span className="text-chalk">{q.singer.displayName}</span>
+                            <span className="hidden sm:inline"> · {ago(q.createdAt)}</span>
                           </div>
                         </div>
                       </div>
@@ -320,13 +341,15 @@ function LiveBooth({ b }: { b: LiveBoothData }) {
                           {s.method === 'qr' ? ' · QR' : s.method === 'geo' ? ' · AUTO' : ''}
                         </div>
                       </div>
-                      <div className="hidden gap-1 sm:flex">
-                        {s.badges.slice(0, 2).map((badge) => (
-                          <span key={badge.key} title={`${badge.label} ×${badge.count}`}>
-                            <BadgeMedal badge={badge} size="sm" />
-                          </span>
-                        ))}
-                      </div>
+                      {s.badges.length > 0 && (
+                        <div className="hidden items-center gap-1 border-r border-line pr-2.5 sm:flex">
+                          {s.badges.slice(0, 2).map((badge) => (
+                            <span key={badge.key} title={`${badge.label} ×${badge.count}`}>
+                              <BadgeMedal badge={badge} size="sm" />
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       {!s.ghost && (
                         <Button size="icon" variant="ghost" className="!size-8 text-chalk-muted hover:text-onair" onClick={() => setPraiseTo(s)} title="Send shout-out">
                           <MessageCircleHeart className="size-4" />

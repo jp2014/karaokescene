@@ -87,7 +87,7 @@ export function DiscoverPage() {
               radiusMi === r ? 'bg-paper text-ink-paper' : 'text-chalk-muted hover:text-chalk',
             )}
           >
-            {r}mi
+            {r} mi
           </button>
         ))}
       </div>
@@ -184,16 +184,28 @@ export function DiscoverPage() {
           </div>
         )}
 
-        {/* Mobile single-row floating filter strip (clean, never blocks the map) */}
+        {/* Mobile single-row floating filter strip (all 4 chips + radius fit cleanly on 390px) */}
         <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-backstage/85 to-transparent p-3 pb-5 lg:hidden">
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
-            <Chip active={when === 'all'} onClick={() => setWhen('all')}>All</Chip>
-            <Chip active={when === 'kjnow'} onClick={() => setWhen('kjnow')} icon={<Disc3 className="size-3.5" />}>On Air</Chip>
-            <Chip active={when === 'live'} onClick={() => setWhen('live')} icon={<Radio className="size-3.5" />}>Live</Chip>
-            <Chip active={when === 'tonight'} onClick={() => setWhen('tonight')} icon={<Sunset className="size-3.5" />}>Scheduled</Chip>
-            <Chip active={hours !== 'any' || radiusMi !== 20} onClick={() => setFilterSheetOpen(true)} icon={<SlidersHorizontal className="size-3.5" />}>
-              {HOURS[hours].label} · {radiusMi}mi
-            </Chip>
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto scrollbar-none">
+              <Chip compact active={when === 'all'} onClick={() => setWhen('all')}>All</Chip>
+              <Chip compact active={when === 'kjnow'} onClick={() => setWhen('kjnow')} icon={<Disc3 className="size-3" />}>On Air</Chip>
+              <Chip compact active={when === 'live'} onClick={() => setWhen('live')} icon={<Radio className="size-3" />}>Live</Chip>
+              <Chip compact active={when === 'tonight'} onClick={() => setWhen('tonight')} icon={<Sunset className="size-3" />}>Later</Chip>
+            </div>
+            <button
+              onClick={() => setFilterSheetOpen(true)}
+              aria-label={`Time and radius filters (${HOURS[hours].label}, ${radiusMi} mi)`}
+              className={cx(
+                'inline-flex h-8 shrink-0 items-center gap-1 rounded-md border px-2 font-mono-data text-[11px] font-semibold transition cursor-pointer',
+                hours !== 'any' || radiusMi !== 20
+                  ? 'border-paper bg-paper text-ink-paper'
+                  : 'border-line-strong bg-booth text-chalk',
+              )}
+            >
+              <SlidersHorizontal className="size-3" />
+              <span>{radiusMi} mi</span>
+            </button>
           </div>
         </div>
 
@@ -204,7 +216,8 @@ export function DiscoverPage() {
               onClick={() => setMobileView('list')}
               className="flex items-center gap-2 rounded-full border border-line-strong bg-booth/95 px-4 py-1.5 font-mono-data text-xs font-bold text-chalk shadow-xl backdrop-blur-md cursor-pointer"
             >
-              <List className="size-3.5 text-tungsten" /> LINEUP · {venues.length}
+              <List className="size-3.5 text-tungsten" />{' '}
+              {stats.live ? `${stats.live} LIVE · ${venues.length} ROOMS` : `LINEUP · ${venues.length}`}
             </button>
           </div>
           <div
@@ -287,19 +300,28 @@ export function DiscoverPage() {
 }
 
 function MapLegend() {
-  const items = [
-    ['#FF4A2B', 'ON AIR (KJ)'],
-    ['#FFB54A', 'Live room'],
-    ['#F2E8D8', 'Scheduled'],
-    ['#5B8CFF', 'You'],
-  ];
   return (
-    <div className="glass absolute top-16 left-3 hidden flex-col gap-1.5 rounded-lg border border-line px-3 py-2.5 font-mono-data text-[10px] tracking-wider uppercase sm:flex lg:top-4">
-      {items.map(([c, l]) => (
+    <div className="glass absolute top-2.5 left-3 hidden flex-col gap-1.5 rounded-lg border border-line px-3 py-2.5 font-mono-data text-[11px] sm:flex">
+      {[
+        ['#FF4A2B', 'On air'],
+        ['#FFB54A', 'Live room'],
+        ['#F2E8D8', 'Scheduled'],
+        ['#5B8CFF', 'You'],
+      ].map(([c, l]) => (
         <span key={l} className="flex items-center gap-2 text-chalk-muted">
           <span className="size-2 rounded-full" style={{ background: c }} /> {l}
         </span>
       ))}
+      <span className="flex items-center gap-2 text-chalk-muted">
+        <span className="size-2.5 rounded-full border-2 border-tungsten" /> Premier
+      </span>
+      <span className="flex items-center gap-2 text-chalk-muted">
+        <span
+          className="size-2.5 rounded-full"
+          style={{ background: 'radial-gradient(circle, rgba(255,74,43,0.9), rgba(255,181,74,0.35) 65%, transparent)' }}
+        />
+        Crowd glow
+      </span>
     </div>
   );
 }

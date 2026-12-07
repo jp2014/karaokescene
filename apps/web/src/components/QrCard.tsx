@@ -101,7 +101,7 @@ export function QrCard({
         <div className="flex items-center gap-3">
           {user && <Avatar user={user} size="md" />}
           <div className="min-w-0">
-            <div className="font-marquee truncate text-2xl text-ink-paper">{title}</div>
+            <div className="font-marquee-sm truncate text-2xl text-ink-paper">{title}</div>
             <div className="truncate text-xs text-ink-paper/70">{subtitle}</div>
           </div>
         </div>
@@ -109,7 +109,7 @@ export function QrCard({
           <QRCodeSVG value={url} size={172} level="M" fgColor="#1B1512" marginSize={0} />
         </div>
         <QRCodeCanvas ref={canvasRef} value={url} size={410} level="M" marginSize={1} className="hidden" />
-        <div className="border-t border-dashed border-ink-paper/25 pt-4 text-center">
+        <div className="border-t border-ink-paper/12 pt-4 text-center">
           <p className="font-mono-data text-xs font-bold tracking-widest text-ink-paper uppercase">{cta ?? 'Scan to connect'}</p>
           <div className="mt-3 flex justify-center gap-2">
             <button

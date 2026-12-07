@@ -7,7 +7,7 @@ import { BadgeGrid } from '~/components/Badge';
 import { FilePicker } from '~/components/FilePicker';
 import { PLANS, UpgradeSheet } from '~/components/Premium';
 import { QrCard } from '~/components/QrCard';
-import { Button, Card, cx, PageLoader, Section, Segmented, Toggle } from '~/components/ui';
+import { Button, Card, cx, PageHeader, PageLoader, Section, Segmented, Toggle } from '~/components/ui';
 import { api, unwrap } from '~/lib/api';
 import { DAYS_LONG } from '~/lib/format';
 import { qk, useAction, useMe, type Me } from '~/lib/queries';
@@ -83,42 +83,42 @@ function MeEditor({ me }: { me: Me }) {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold">Your profile</h1>
-          <p className="mt-1 text-muted">Control what the scene sees about you.</p>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader
+        kicker="YOU"
+        title="YOUR"
+        accent="PROFILE"
+        subtitle="Control what the scene sees about you."
+        action={
           <Link to="/u/$handle" params={{ handle: me.handle }}>
-            <Button>
-              <Eye className="size-4" /> View public profile
+            <Button size="sm">
+              <Eye className="size-4" /> Public profile
             </Button>
           </Link>
-        </div>
-      </div>
+        }
+      />
 
       <div className="grid gap-8 [&>*]:min-w-0 lg:grid-cols-[1fr_360px]">
         <div className="space-y-8">
           {/* Ghost mode */}
           {me.role === 'singer' && (
-            <Card className={cx('flex items-center gap-4 p-5 transition', me.ghostMode && 'border-violet/50 bg-violet/10')}>
-              <div className={cx('grid size-12 shrink-0 place-items-center rounded-2xl text-2xl', me.ghostMode ? 'bg-violet/30' : 'bg-surface-2')}>
-                <Ghost className="size-6" />
+            <Card className={cx('flex items-center gap-4 p-5 transition', me.ghostMode && 'border-tungsten/40 bg-booth-2')}>
+              <div className={cx('grid size-11 shrink-0 place-items-center rounded-lg border border-line', me.ghostMode ? 'bg-booth-3 text-tungsten' : 'bg-booth-2 text-chalk-muted')}>
+                <Ghost className="size-5" />
               </div>
               <div className="flex-1">
-                <div className="font-semibold">Ghost Mode</div>
-                <div className="text-sm text-muted">Hide your presence. You won't appear in "Who's here", friend counts or Singers Near You. The KJ still sees an anonymous ghost in the room.</div>
+                <div className="font-semibold text-chalk">Ghost Mode</div>
+                <div className="text-sm text-chalk-muted">Hide your presence. You won't appear in "Who's here", friend counts or Singers Near You. The KJ still sees an anonymous ghost in the room.</div>
               </div>
               <Toggle on={me.ghostMode} onChange={(ghostMode) => save.mutate({ ghostMode })} label="Ghost Mode" />
             </Card>
           )}
 
-          <Section title="Profile" icon={<Sparkles className="size-5 text-pink" />}>
+          <Section kicker="IDENTITY" title="Profile" icon={<Sparkles className="size-4 text-tungsten" />}>
             <Card className="space-y-5 p-5">
               <div className="flex flex-wrap items-center gap-4">
                 <Avatar user={{ ...me, avatarEmoji: form.avatarEmoji, avatarHue: form.avatarHue }} size="xl" />
                 <div className="flex flex-col gap-2">
-                  <FilePicker variant="primary" size="sm" capture={me.role === 'singer' ? 'user' : undefined} onUploaded={(avatarUrl) => save.mutate({ avatarUrl }, { onSuccess: () => toast.success('Photo updated 📸') })}>
+                  <FilePicker variant="primary" size="sm" capture={me.role === 'singer' ? 'user' : undefined} onUploaded={(avatarUrl) => save.mutate({ avatarUrl }, { onSuccess: () => toast.success('Photo updated.') })}>
                     <Camera className="size-4" /> {me.role === 'singer' ? 'Take a selfie' : 'Upload a photo'}
                   </FilePicker>
                   {me.avatarUrl && (
@@ -218,9 +218,9 @@ function MeEditor({ me }: { me: Me }) {
               <QrCode className="size-4 text-pink" /> Grow the scene
             </div>
             <p className="mt-1 text-sm text-muted">Share your QR card at shows. Every 3 people who join through you earns a {me.role === 'kj' ? 'Scene Ambassador' : 'Scene Builder'} badge and priority status.</p>
-            <div className="mt-4 flex items-end gap-2">
-              <span className="font-display text-4xl font-bold text-gradient">{me.qrScans}</span>
-              <span className="pb-1.5 text-sm text-muted">people reached</span>
+            <div className="mt-4 flex items-baseline gap-2">
+              <span className="font-mono-data text-3xl font-bold text-chalk">{me.qrScans}</span>
+              <span className="text-sm text-chalk-muted">people reached</span>
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-3">
               <div className="h-full rounded-full bg-brand" style={{ width: `${((me.qrScans % 3) / 3) * 100}%` }} />

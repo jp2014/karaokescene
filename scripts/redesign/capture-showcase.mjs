@@ -86,6 +86,7 @@ const SHOTS = [
   { name: 'live-desktop', path: '/live', as: 'singer', kind: 'desktop' },
   { name: 'live-mobile', path: '/live', as: 'singer', kind: 'mobile' },
   { name: 'songs-desktop', path: '/songs', as: 'singer', kind: 'desktop' },
+  { name: 'songs-mobile', path: '/songs', as: 'singer', kind: 'mobile' },
   { name: 'kj-booth-desktop', path: '/kj', as: 'kj', kind: 'desktop' },
   { name: 'kj-booth-mobile', path: '/kj', as: 'kj', kind: 'mobile' },
   { name: 'venue-hq-desktop', path: '/hq', as: 'venue', kind: 'desktop' },
@@ -94,6 +95,11 @@ const SHOTS = [
   { name: 'wallet-mobile', path: '/wallet', as: 'singer', kind: 'mobile' },
   { name: 'feed-desktop', path: '/feed', as: 'singer', kind: 'desktop' },
   { name: 'feed-mobile', path: '/feed', as: 'singer', kind: 'mobile' },
+  { name: 'me-desktop', path: '/me', as: 'singer', kind: 'desktop' },
+  { name: 'friends-desktop', path: '/friends', as: 'singer', kind: 'desktop' },
+  { name: 'scan-desktop', path: '/scan', as: 'singer', kind: 'desktop' },
+  { name: 'my-venues-desktop', path: '/my-venues', as: 'kj', kind: 'desktop' },
+  { name: 'about-desktop', path: '/about', as: null, kind: 'desktop' },
 ];
 
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
@@ -109,6 +115,19 @@ for (const s of SHOTS.filter((x) => !only || only.has(x.name))) {
       localStorage.clear();
     }
   }, s.as ? tokens[s.as] : null);
+  // Keep the seeded check-in intact across every capture so crowd counts (22 here · Packed)
+  // and checked-in views (Stage, Songs KJ banner) stay 100% consistent across all shots.
+  await page.route('**/api/presence/location', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        autoLeft: null,
+        arrivedAt: null,
+        checkedInAt: s.as === 'singer' ? { venueId: 'ven_neon-mic', name: 'The Neon Mic', slug: 'neon-mic' } : null,
+      }),
+    }),
+  );
   await page.goto(`${base}${s.path}`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(1400);
   // Hide transient toasts and local dev wrench button for clean product screenshots

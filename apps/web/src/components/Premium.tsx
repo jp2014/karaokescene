@@ -29,12 +29,12 @@ export function UpgradeSheet({ open, onClose, feature }: { open: boolean; onClos
   return (
     <Sheet open={open} onClose={onClose} title={<span className="flex items-center gap-2"><Crown className="size-5 text-gold" /> {plan.name}</span>}>
       {feature && <p className="mb-3 text-sm text-muted"><b className="text-fg">{feature}</b> is part of {plan.name}.</p>}
-      <div className="rounded-3xl border border-gold/30 bg-gold/5 p-5">
-        <div className="font-display text-3xl font-extrabold text-gold">{plan.price}</div>
+      <div className="rounded-xl border border-tungsten/35 bg-booth-2 p-5">
+        <div className="font-mono-data text-3xl font-bold text-tungsten">{plan.price}</div>
         <ul className="mt-3 space-y-2 text-sm">
           {plan.features.map((f) => (
             <li key={f} className="flex items-start gap-2">
-              <Check className="mt-0.5 size-4 shrink-0 text-gold" /> {f}
+              <Check className="mt-0.5 size-4 shrink-0 text-tungsten" /> {f}
             </li>
           ))}
         </ul>
@@ -62,11 +62,11 @@ export function PremiumGate({ feature, blurb, children, teaser = true, className
   const [open, setOpen] = useState(false);
   if (!me || me.isPremium) return <>{children}</>;
   const lock = (
-    <div className="glass mx-4 max-w-sm rounded-3xl border border-gold/30 p-5 text-center">
-      <Lock className="mx-auto size-6 text-gold" />
+    <div className="glass mx-4 max-w-sm rounded-xl border border-tungsten/35 p-5 text-center">
+      <Lock className="mx-auto size-6 text-tungsten" />
       <div className="mt-2 font-semibold">{feature}</div>
-      {blurb && <p className="mt-1 text-sm text-muted">{blurb}</p>}
-      <Button variant="primary" size="sm" className="mt-3" onClick={() => setOpen(true)}>
+      {blurb && <p className="mt-1 text-sm text-chalk-muted">{blurb}</p>}
+      <Button variant="paper" size="sm" className="mt-3" onClick={() => setOpen(true)}>
         Unlock with {PLANS[me.role].name}
       </Button>
     </div>
@@ -79,7 +79,7 @@ export function PremiumGate({ feature, blurb, children, teaser = true, className
           <div className="absolute inset-0 grid place-items-center">{lock}</div>
         </>
       ) : (
-        <div className="grid place-items-center rounded-3xl border border-dashed border-gold/30 py-6">{lock}</div>
+        <div className="grid place-items-center rounded-xl border border-dashed border-tungsten/35 py-6">{lock}</div>
       )}
       <UpgradeSheet open={open} onClose={() => setOpen(false)} feature={feature} />
     </div>

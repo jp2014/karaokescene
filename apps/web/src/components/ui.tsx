@@ -220,23 +220,60 @@ export function Paper({
   serial?: string;
   header?: ReactNode;
 }) {
+  const hasHead = !!(header || serial);
   return (
     <div
       className={cx(
         'paper-surface relative rounded-lg border border-paper-2/90 text-ink-paper transition-transform',
-        notched && 'paper-notched',
+        notched && hasHead && 'paper-notched',
         tilt === 'left' && '-rotate-[0.35deg] hover:rotate-0',
         tilt === 'right' && 'rotate-[0.35deg] hover:rotate-0',
         className,
       )}
     >
-      {(header || serial) && (
-        <div className="flex items-center justify-between gap-2 border-b border-dashed border-ink-paper/20 px-4 py-2">
+      {hasHead && (
+        <div className="paper-perf flex h-9 items-center justify-between gap-2 px-4">
           <div className="font-mono-data truncate text-[10px] font-semibold tracking-[0.14em] text-ink-paper/70 uppercase">{header}</div>
           {serial && <div className="font-mono-data shrink-0 text-[10px] font-semibold text-ink-paper/60">{serial}</div>}
         </div>
       )}
       {children}
+    </div>
+  );
+}
+
+/** Unified page header used across primary and secondary views. */
+export function PageHeader({
+  kicker,
+  title,
+  accent,
+  subtitle,
+  action,
+  className,
+}: {
+  kicker?: ReactNode;
+  title: ReactNode;
+  accent?: ReactNode;
+  subtitle?: ReactNode;
+  action?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cx('flex flex-wrap items-end justify-between gap-4', className)}>
+      <div className="min-w-0">
+        {kicker && <div className="kicker text-chalk-faint">{kicker}</div>}
+        <h1 className="font-marquee mt-1 text-4xl text-chalk sm:text-5xl">
+          {title}
+          {accent && (
+            <>
+              {' '}
+              <span className="text-tungsten">{accent}</span>
+            </>
+          )}
+        </h1>
+        {subtitle && <p className="mt-1.5 max-w-xl text-sm text-chalk-muted">{subtitle}</p>}
+      </div>
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }
@@ -312,15 +349,15 @@ export function Section({
 }) {
   return (
     <section className={cx('space-y-3', className)}>
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          {kicker && <div className="kicker mb-1 text-chalk-faint">{kicker}</div>}
+      <div>
+        {kicker && <div className="kicker mb-1 text-chalk-faint">{kicker}</div>}
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
           <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-chalk">
             {icon}
             {title}
           </h2>
+          {action}
         </div>
-        {action}
       </div>
       {children}
     </section>
@@ -366,12 +403,25 @@ export function LiveDot({ className, color = 'bg-onair', animate = false }: { cl
   );
 }
 
-export function Chip({ active, onClick, children, icon }: { active?: boolean; onClick?: () => void; children: ReactNode; icon?: ReactNode }) {
+export function Chip({
+  active,
+  onClick,
+  children,
+  icon,
+  compact,
+}: {
+  active?: boolean;
+  onClick?: () => void;
+  children: ReactNode;
+  icon?: ReactNode;
+  compact?: boolean;
+}) {
   return (
     <button
       onClick={onClick}
       className={cx(
-        'inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-xs font-semibold tracking-wide transition whitespace-nowrap cursor-pointer',
+        'inline-flex h-8 items-center rounded-md border font-semibold tracking-wide transition whitespace-nowrap cursor-pointer',
+        compact ? 'gap-1 px-2 text-[11px]' : 'gap-1.5 px-3 text-xs',
         active
           ? 'border-paper bg-paper text-ink-paper'
           : 'border-line bg-booth-2 text-chalk-muted hover:text-chalk hover:border-line-strong',

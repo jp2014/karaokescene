@@ -76,7 +76,7 @@ export function FeedPage() {
                   <Pill tone={e.kind === 'competition' ? 'gold' : e.kind === 'scene' ? 'wipe' : 'muted'}>{e.kind}</Pill>
                   <span className="font-mono-data text-[11px] text-chalk-faint">{dateLabel(e.startsAt)}</span>
                 </div>
-                <div className="font-marquee mt-2 text-xl text-chalk">{e.title}</div>
+                <div className="font-marquee-sm mt-2 text-xl text-chalk">{e.title}</div>
                 <div className="font-mono-data mt-0.5 text-[11px] text-chalk-muted">
                   {e.venueName} · {timeLabel(e.startsAt)}
                 </div>

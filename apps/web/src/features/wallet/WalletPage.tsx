@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router';
 import { QRCodeSVG } from 'qrcode.react';
-import { Sun, Ticket } from 'lucide-react';
+import { Star, Sun, Ticket } from 'lucide-react';
 import { useState } from 'react';
 import { qrUrl } from '~/components/QrCard';
-import { cx, EmptyState, PageLoader, Paper, Pill, Section, Sheet } from '~/components/ui';
+import { cx, EmptyState, PageHeader, PageLoader, Paper, Pill, Section, Sheet } from '~/components/ui';
 import { DEMO } from '~/lib/demo';
 import { dateLabel } from '~/lib/format';
 import { useRegulars, useWallet, type Coupon } from '~/lib/queries';
@@ -20,15 +20,12 @@ export function WalletPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <div className="kicker text-chalk-faint">POCKET</div>
-        <h1 className="font-marquee mt-1 text-5xl text-chalk">
-          DRINK STUBS &amp; <span className="text-tungsten">PUNCH CARDS</span>
-        </h1>
-        <p className="mt-2 max-w-xl text-sm text-chalk-muted">
-          Physical venue coupons and your 5-night Regulars progress. Tap any active stub at the bar to scan and tear.
-        </p>
-      </div>
+      <PageHeader
+        kicker="POCKET"
+        title="DRINK STUBS &"
+        accent="PUNCH CARDS"
+        subtitle="Physical venue coupons and your 5-night Regulars progress. Tap any active stub at the bar to scan and tear."
+      />
 
       {/* Active Paper Coupon Stubs */}
       <Section kicker="ACTIVE STUBS" title={`Coupons (${active.length})`}>
@@ -58,9 +55,11 @@ export function WalletPage() {
                 <Link key={r.venue.id} to="/venues/$slug" params={{ slug: r.venue.slug }} className="block">
                   <div className="rounded-xl border border-line bg-booth p-4 transition hover:border-tungsten/40">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="font-marquee truncate text-2xl text-chalk">{r.venue.name}</div>
+                      <div className="font-marquee-sm truncate text-xl text-chalk">{r.venue.name}</div>
                       {isReg ? (
-                        <Pill tone="gold">★ Regular</Pill>
+                        <Pill tone="gold">
+                          <Star className="size-3 fill-current" /> Regular
+                        </Pill>
                       ) : (
                         <span className="font-mono-data text-xs text-chalk-muted">
                           {r.visits}/{target}
@@ -76,11 +75,11 @@ export function WalletPage() {
                             className={cx(
                               'grid size-10 place-items-center rounded-full border-2 font-mono-data transition',
                               punched
-                                ? 'border-tungsten bg-tungsten text-base font-bold text-backstage -rotate-12 shadow'
+                                ? 'border-tungsten bg-tungsten text-backstage -rotate-12 shadow'
                                 : 'border-dashed border-line-strong bg-backstage text-xs font-bold text-chalk-faint',
                             )}
                           >
-                            {punched ? '★' : i + 1}
+                            {punched ? <Star className="size-4 fill-current" /> : i + 1}
                           </span>
                         );
                       })}
@@ -115,7 +114,7 @@ export function WalletPage() {
                 <QRCodeSVG value={qrUrl('c', open.code)} size={210} level="M" fgColor="#1B1512" />
               </div>
               <div className="font-mono-data mt-3 text-lg font-bold tracking-[0.28em] text-ink-paper">{open.code}</div>
-              <div className="mt-4 flex items-center justify-center gap-1.5 border-t border-dashed border-ink-paper/25 pt-3 font-mono-data text-[11px] font-semibold text-ink-paper/75 uppercase">
+              <div className="mt-4 flex items-center justify-center gap-1.5 border-t border-ink-paper/12 pt-3 font-mono-data text-[11px] font-semibold text-ink-paper/75 uppercase">
                 <Sun className="size-3.5" /> Turn screen brightness up for the bartender
               </div>
               <p className="mt-1.5 text-xs text-ink-paper/65">
@@ -139,21 +138,21 @@ function CouponStub({ c, onOpen }: { c: Coupon; onOpen?: () => void }) {
   const content = (
     <Paper notched tilt="none" header={c.venue.name} serial={c.code} className={cx('flex h-full flex-col text-left', !isActive && 'opacity-50 grayscale')}>
       <div className="flex flex-1 flex-col p-4">
-        <div className="flex items-start justify-between gap-2">
-          <div className="font-marquee text-2xl leading-tight text-ink-paper">{c.title}</div>
-          <span
-            className={cx(
-              'font-mono-data shrink-0 rounded-sm px-2 py-0.5 text-[10px] font-bold uppercase',
-              isActive ? 'bg-ink-paper text-paper' : 'bg-ink-paper/15 text-ink-paper/75',
-            )}
-          >
-            {isActive ? 'USE AT BAR' : c.status}
-          </span>
-        </div>
+        <div className="font-marquee-sm text-xl text-ink-paper">{c.title}</div>
         {c.details && <p className="mt-1.5 line-clamp-2 text-xs text-ink-paper/75">{c.details}</p>}
         <div className="mt-auto pt-4">
-          <div className="border-t border-dashed border-ink-paper/25 pt-2.5 font-mono-data text-[10px] font-semibold text-ink-paper/65 uppercase">
-            {c.status === 'redeemed' ? `REDEEMED ${dateLabel(c.redeemedAt!)}` : `EXPIRES ${dateLabel(c.expiresAt)}`}
+          <div className="flex items-center justify-between gap-2 border-t border-ink-paper/12 pt-2.5">
+            <span className="font-mono-data text-[10px] font-semibold text-ink-paper/65 uppercase">
+              {c.status === 'redeemed' ? `REDEEMED ${dateLabel(c.redeemedAt!)}` : `EXPIRES ${dateLabel(c.expiresAt)}`}
+            </span>
+            <span
+              className={cx(
+                'font-mono-data shrink-0 rounded-sm px-2 py-0.5 text-[10px] font-bold uppercase',
+                isActive ? 'bg-ink-paper text-paper' : 'bg-ink-paper/15 text-ink-paper/75',
+              )}
+            >
+              {isActive ? 'USE AT BAR' : c.status}
+            </span>
           </div>
         </div>
       </div>

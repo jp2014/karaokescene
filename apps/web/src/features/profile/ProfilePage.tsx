@@ -54,19 +54,18 @@ export function ProfileView({ p }: { p: Profile }) {
 
   return (
     <div className="space-y-8">
-      <Card className="relative overflow-hidden p-6 sm:p-8">
-        <div className="absolute inset-x-0 top-0 h-32 opacity-60" style={{ background: `linear-gradient(120deg, hsl(${p.avatarHue} 90% 50% / 0.5), transparent 70%)` }} />
+      <Card spotlight className="relative overflow-hidden p-6 sm:p-8">
         <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end">
-          <Avatar user={p} size="xl" className="ring-4 ring-night" />
+          <Avatar user={p} size="xl" className="ring-4 ring-backstage" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <Pill tone={p.role === 'singer' ? 'pink' : p.role === 'kj' ? 'cyan' : 'gold'}>{ROLE_LABEL[p.role]}</Pill>
+              <Pill tone={p.role === 'kj' ? 'wipe' : 'gold'}>{ROLE_LABEL[p.role]}</Pill>
               {p.details.isPro && <Pill tone="gold">Pro</Pill>}
-              {rel.friend === 'friends' && <Pill tone="live">Friends</Pill>}
-              {rel.isSelf && p.ghostMode && <Pill tone="violet">👻 Ghost Mode on</Pill>}
+              {rel.friend === 'friends' && <Pill tone="default">Friends</Pill>}
+              {rel.isSelf && p.ghostMode && <Pill tone="muted">Ghost Mode</Pill>}
             </div>
-            <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl">{p.displayName}</h1>
-            <div className="text-sm text-muted">@{p.handle}</div>
+            <h1 className="font-marquee mt-2 text-4xl text-chalk sm:text-5xl">{p.displayName}</h1>
+            <div className="font-mono-data text-xs text-chalk-muted">@{p.handle}</div>
             {p.bio && <p className="mt-3 max-w-xl">{p.bio}</p>}
             {details.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">

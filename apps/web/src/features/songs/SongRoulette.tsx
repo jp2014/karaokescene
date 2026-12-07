@@ -75,11 +75,11 @@ export function SongRoulette({
               className="max-w-full"
             >
               {landed ? (
-                <Wipe color="text-tungsten" duration={0.45} delay={0} className="font-marquee block truncate text-2xl">
+                <Wipe color="text-tungsten" duration={0.45} delay={0} className="font-marquee-sm block truncate text-2xl">
                   {shown.title}
                 </Wipe>
               ) : (
-                <div className="font-marquee truncate text-2xl text-chalk">{shown.title}</div>
+                <div className="font-marquee-sm truncate text-2xl text-chalk">{shown.title}</div>
               )}
               <div className="font-mono-data mt-0.5 truncate text-xs text-chalk-muted">{shown.artist}</div>
             </motion.div>
@@ -88,7 +88,7 @@ export function SongRoulette({
               {pool.length > 0 && (
                 <div aria-hidden className="pointer-events-none flex flex-col items-center gap-0.5 opacity-25 select-none">
                   {pool.slice(0, 3).map((s) => (
-                    <span key={s.id} className="font-marquee max-w-[240px] truncate text-base text-chalk-muted">
+                    <span key={s.id} className="font-marquee-sm max-w-[260px] truncate text-sm text-chalk-muted">
                       {s.title}
                     </span>
                   ))}

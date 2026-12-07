@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { ROLE_LABEL } from '~/components/Avatar';
 import { FilePicker } from '~/components/FilePicker';
 import { QrCard } from '~/components/QrCard';
-import { Button, Card, cx, Pill, Section, Segmented } from '~/components/ui';
+import { Button, Card, cx, PageHeader, Pill, Section, Segmented } from '~/components/ui';
 import { GalleryTile, VenueArt } from '~/components/VenueArt';
 import { api, unwrap } from '~/lib/api';
 import { DemoScans } from '~/lib/demo';
@@ -22,25 +22,24 @@ export function ScanPage() {
   const [tab, setTab] = useState<'scan' | 'mine'>('scan');
   const { data: me } = useMe();
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-extrabold">
-            Scan <span className="text-gradient">& Share</span>
-          </h1>
-          <p className="mt-1 text-muted">
-            {me?.role === 'venue' ? 'Scan a singer’s coupon to redeem it, or share your check-in code.' : 'Scan a venue to check in. Scan a person to connect.'}
-          </p>
-        </div>
-        <Segmented
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'scan', label: 'Scan' },
-            { value: 'mine', label: 'My code' },
-          ]}
-        />
-      </div>
+    <div className="space-y-7">
+      <PageHeader
+        kicker="PASS & SCANNER"
+        title="SCAN &"
+        accent="SHARE"
+        subtitle={me?.role === 'venue' ? 'Scan a singer’s coupon stub to redeem it, or print your check-in pass.' : 'Scan a venue pass to check in. Scan a singer’s pass to connect.'}
+        action={
+          <Segmented
+            size="sm"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'scan', label: 'Scan' },
+              { value: 'mine', label: 'My pass' },
+            ]}
+          />
+        }
+      />
       {tab === 'scan' ? (
         <Scanner />
       ) : (
@@ -70,15 +69,21 @@ function Regulars() {
       <p className="-mt-1 text-sm text-muted">Check in 5 or more nights at a venue and you're a Regular there. Regulars stand out to KJs and venues, and often get coupons.</p>
       <div className="space-y-2">
         {data.slice(0, 6).map((r) => (
-          <Link key={r.venue.id} to="/venues/$slug" params={{ slug: r.venue.slug }} className={cx('flex items-center gap-3 rounded-2xl border p-3', r.isRegular ? 'border-gold/40 bg-gold/5' : 'border-line bg-surface/70')}>
-            <VenueArt name={r.venue.name} hue={r.venue.hue} photoUrl={r.venue.photoUrl} className="size-11 shrink-0 rounded-xl" />
+          <Link key={r.venue.id} to="/venues/$slug" params={{ slug: r.venue.slug }} className={cx('flex items-center gap-3 rounded-xl border p-3 transition hover:border-line-strong', r.isRegular ? 'border-tungsten/40 bg-booth-2' : 'border-line bg-booth')}>
+            <VenueArt name={r.venue.name} hue={r.venue.hue} photoUrl={r.venue.photoUrl} className="size-11 shrink-0 rounded-lg" />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold">{r.venue.name}</div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3">
-                <div className={cx('h-full rounded-full', r.isRegular ? 'bg-gold' : 'bg-brand')} style={{ width: `${Math.min(r.visits / 5, 1) * 100}%` }} />
+              <div className="truncate text-sm font-semibold text-chalk">{r.venue.name}</div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-booth-3">
+                <div className="h-full rounded-full bg-tungsten" style={{ width: `${Math.min(r.visits / 5, 1) * 100}%` }} />
               </div>
             </div>
-            {r.isRegular ? <Pill tone="gold">⭐ Regular</Pill> : <span className="text-xs text-muted">{r.visits}/5 nights</span>}
+            {r.isRegular ? (
+              <Pill tone="gold">
+                <Star className="size-3 fill-current" /> Regular
+              </Pill>
+            ) : (
+              <span className="font-mono-data text-xs text-chalk-muted">{r.visits}/5 nights</span>
+            )}
           </Link>
         ))}
         {!data.length && <p className="text-sm text-muted">Check in somewhere to start counting.</p>}
@@ -198,17 +203,17 @@ function Scanner() {
 
   return (
     <div className="space-y-6">
-      <div className="relative mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-[2rem] border border-line bg-black" style={{ ['--scan-h' as string]: '100%' }}>
+      <div className="relative mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-2xl border border-line-strong bg-backstage" style={{ ['--scan-h' as string]: '100%' }}>
         {cameraOn ? (
           <video ref={video} className="absolute inset-0 size-full object-cover" muted playsInline />
         ) : (
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgb(139_92_246/0.25),transparent_60%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgb(255_181_74/0.14),transparent_60%)]" />
         )}
-        <div className="absolute inset-10 rounded-3xl border-2 border-white/15">
-          {['top-0 left-0 border-t-4 border-l-4 rounded-tl-3xl', 'top-0 right-0 border-t-4 border-r-4 rounded-tr-3xl', 'bottom-0 left-0 border-b-4 border-l-4 rounded-bl-3xl', 'bottom-0 right-0 border-b-4 border-r-4 rounded-br-3xl'].map((c) => (
-            <span key={c} className={`absolute size-10 border-pink ${c}`} />
+        <div className="absolute inset-10 rounded-xl border border-chalk/15">
+          {['top-0 left-0 border-t-4 border-l-4 rounded-tl-xl', 'top-0 right-0 border-t-4 border-r-4 rounded-tr-xl', 'bottom-0 left-0 border-b-4 border-l-4 rounded-bl-xl', 'bottom-0 right-0 border-b-4 border-r-4 rounded-br-xl'].map((c) => (
+            <span key={c} className={`absolute size-9 border-tungsten ${c}`} />
           ))}
-          <div className="absolute inset-x-3 top-0 h-[3px] animate-scan rounded-full bg-gradient-to-r from-transparent via-pink to-transparent shadow-[0_0_20px_4px_rgb(255_61_154/0.5)]" />
+          <div className="absolute inset-x-3 top-0 h-[2.5px] animate-scan rounded-full bg-gradient-to-r from-transparent via-tungsten to-transparent shadow-[0_0_16px_2px_rgb(255_181_74/0.45)]" />
         </div>
         {!cameraOn && (
           <div className="absolute inset-0 grid place-items-center">

@@ -49,7 +49,7 @@
   --color-muted: #b9ac9c;
   --color-faint: #928576;
 
-  /* Legacy accent aliases mapped to restrained tungsten/chalk (never alarm red) */
+  /* Restrained accent aliases (never alarm red) */
   --color-pink: #ffb54a;
   --color-violet: #ffb54a;
   --color-cyan: #5b8cff;
@@ -109,7 +109,7 @@
   }
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.015em;
   }
   ::selection {
     background: rgb(255 181 74 / 0.3);
@@ -135,12 +135,32 @@
   }
 }
 
+/*
+ * Two-tier letterpress marquee typography (measured against Archivo Variable glyph metrics):
+ * - font-marquee: display headlines >= 30px (real 0.14em word-spacing so condensed caps never run together)
+ * - font-marquee-sm: card & slip labels <= 24px (wider wdth 80 & taller 1.06 line-height so apertures & descenders stay crisp)
+ */
 @utility font-marquee {
   font-family: var(--font-display);
-  font-variation-settings: 'wdth' 68, 'wght' 850;
+  font-variation-settings: 'wdth' 74, 'wght' 800;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: -0.015em;
-  line-height: 0.92;
+  letter-spacing: 0.005em;
+  word-spacing: 0.14em;
+  line-height: 0.96;
+  font-kerning: normal;
+  text-wrap: balance;
+}
+
+@utility font-marquee-sm {
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 80, 'wght' 760;
+  font-weight: 760;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  word-spacing: 0.09em;
+  line-height: 1.06;
+  font-kerning: normal;
 }
 
 @utility font-mono-data {
@@ -161,14 +181,13 @@
 }
 
 @utility paper-surface {
+  --paper-head: 2.25rem;
+  --notch-r: 7.5px;
   background-color: var(--color-paper);
   color: var(--color-ink-paper);
   box-shadow: var(--shadow-paper);
 }
 
-@utility text-gradient {
-  color: var(--color-tungsten);
-}
 @utility bg-brand {
   background-color: var(--color-tungsten);
 }
@@ -184,17 +203,30 @@
 @utility pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
 @utility pt-safe { padding-top: max(env(safe-area-inset-top), 0px); }
 
-/* True transparent radial cutouts for physical paper tickets (no box-shadow artifacts at the notch) */
+/*
+ * Physical paper ticket cutouts: centered EXACTLY on the 36px (2.25rem) header tear line,
+ * with a half-pixel anti-aliased stop so edges stay razor-smooth at 2x Retina.
+ */
 .paper-notched {
+  /* mask-origin is border-box: + 1px top border, then - 0.5px to centre on the 1px perforation (measured 2 device-px high at 2x before) */
+  --notch-y: calc(var(--paper-head, 2.25rem) + 0.5px);
   box-shadow: none !important;
   -webkit-mask-image:
-    radial-gradient(circle 8.5px at 0% 50%, #0000 98%, #000 100%),
-    radial-gradient(circle 8.5px at 100% 50%, #0000 98%, #000 100%);
+    radial-gradient(circle var(--notch-r, 7.5px) at 0 var(--notch-y), #0000 calc(var(--notch-r, 7.5px) - 0.5px), #000 var(--notch-r, 7.5px)),
+    radial-gradient(circle var(--notch-r, 7.5px) at 100% var(--notch-y), #0000 calc(var(--notch-r, 7.5px) - 0.5px), #000 var(--notch-r, 7.5px));
   -webkit-mask-composite: source-in;
   mask-image:
-    radial-gradient(circle 8.5px at 0% 50%, #0000 98%, #000 100%),
-    radial-gradient(circle 8.5px at 100% 50%, #0000 98%, #000 100%);
+    radial-gradient(circle var(--notch-r, 7.5px) at 0 var(--notch-y), #0000 calc(var(--notch-r, 7.5px) - 0.5px), #000 var(--notch-r, 7.5px)),
+    radial-gradient(circle var(--notch-r, 7.5px) at 100% var(--notch-y), #0000 calc(var(--notch-r, 7.5px) - 0.5px), #000 var(--notch-r, 7.5px));
   mask-composite: intersect;
+}
+
+/* Uniform cross-browser perforation running cleanly between the two side notches */
+.paper-perf {
+  background-image: linear-gradient(90deg, rgb(27 21 18 / 0.28) 50%, transparent 0);
+  background-position: var(--notch-r, 7.5px) 100%;
+  background-size: 6px 1px;
+  background-repeat: repeat-x;
 }
 
 /* MapLibre warm backstage tweaks */
@@ -213,23 +245,11 @@
 }
 .maplibregl-ctrl-attrib a { color: var(--color-chalk-muted) !important; }
 
-/* On mobile, hide zoom buttons (pinch-to-zoom) and keep attribution tucked cleanly out of the way of the LINEUP button */
+/* On mobile, hide zoom buttons (pinch-to-zoom) and tuck collapsed attribution cleanly above the bottom carousel */
 @media (max-width: 1023px) {
   .maplibregl-ctrl-top-right { display: none !important; }
-  .maplibregl-ctrl-bottom-right { top: 52px !important; bottom: auto !important; right: 8px !important; }
+  .maplibregl-ctrl-bottom-right { bottom: 162px !important; right: 10px !important; }
   .maplibregl-ctrl-attrib:not(.maplibregl-compact-show) .maplibregl-ctrl-attrib-inner { display: none !important; }
-}
-
-/* Map "You are here" beacon (do NOT override MapLibre's position:absolute on .maplibregl-marker) */
-.ks-me-pin {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  background: var(--color-wipe);
-  color: var(--color-backstage);
-  box-shadow: 0 0 0 3px var(--color-backstage), 0 0 0 9px rgb(91 140 255 / 0.25);
 }
 
 @media (prefers-reduced-motion: reduce) {

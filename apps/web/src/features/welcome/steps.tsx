@@ -71,7 +71,7 @@ export function RolePicker({ onPick, children }: { onPick: (role: Role) => void;
                   </div>
                 </div>
                 <p className="mt-3 flex-1 text-sm leading-relaxed text-ink-paper/75">{p.blurb}</p>
-                <div className="mt-5 flex items-center justify-between border-t border-dashed border-ink-paper/25 pt-3.5 font-mono-data text-xs font-bold tracking-wider text-ink-paper uppercase">
+                <div className="mt-5 flex items-center justify-between border-t border-ink-paper/12 pt-3.5 font-mono-data text-xs font-bold tracking-wider text-ink-paper uppercase">
                   <span>Enter as {p.label}</span>
                   <ArrowRight className="size-4 transition group-hover:translate-x-1" />
                 </div>

@@ -40,7 +40,7 @@ export function WelcomePage() {
           <div className="flex items-center gap-2.5 whitespace-nowrap">
             <img src="/icon.svg" alt="Karaoke Scene" className="size-9 shrink-0 rounded-lg border border-line" />
             <div>
-              <div className="font-marquee text-xl leading-none text-chalk">
+              <div className="font-marquee-sm text-xl leading-none text-chalk">
                 KARAOKE <span className="text-tungsten">SCENE</span>
               </div>
               <div className="font-mono-data mt-0.5 hidden text-[10px] tracking-[0.16em] text-chalk-faint uppercase sm:block">
@@ -106,7 +106,7 @@ export function WelcomePage() {
                 return (
                   <div key={`${v.slug}-${idx}`} className="flex items-center gap-2.5 whitespace-nowrap">
                     <span className={v.kjNow ? 'size-2 rounded-full bg-onair' : 'size-2 rounded-full bg-tungsten/60'} />
-                    <span className="font-marquee text-base tracking-wide text-chalk">{v.name}</span>
+                    <span className="font-marquee-sm text-base text-chalk">{v.name}</span>
                     <span className="font-mono-data text-[11px] text-chalk-muted">
                       {v.kjName ? `w/ ${v.kjName}` : v.neighborhood}
                       {v.crowdCount > 0 ? ` · ${v.crowdCount} here` : ''}

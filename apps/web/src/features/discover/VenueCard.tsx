@@ -75,9 +75,9 @@ export function VenueCard({
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="font-marquee truncate text-xl text-chalk">{v.name}</div>
+            <div className="font-marquee-sm truncate text-xl text-chalk">{v.name}</div>
             <div className="font-mono-data truncate text-[11px] text-chalk-faint">
-              {v.neighborhood} · {v.distanceMi} MI
+              {v.neighborhood} · {v.distanceMi} mi
             </div>
           </div>
           {v.isFavorite && <Heart className="size-4 shrink-0 fill-onair text-onair" />}
