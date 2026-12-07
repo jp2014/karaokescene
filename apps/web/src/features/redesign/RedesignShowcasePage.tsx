@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { ArrowLeft, ArrowRight, CheckCircle2, Columns2, Monitor, Smartphone, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Columns2, ExternalLink, Monitor, Smartphone, Sparkles } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { BusyMeter } from '~/components/BusyMeter';
 import { Button, Card, cx, OnAirLamp, Paper, Pill, Segmented, Wipe } from '~/components/ui';
@@ -194,6 +194,13 @@ export function RedesignShowcasePage() {
             <span className="font-mono-data hidden text-xs text-chalk-muted uppercase sm:inline">LAST CALL REDESIGN</span>
           </div>
           <div className="flex items-center gap-2.5">
+            {import.meta.env.VITE_CLASSIC_URL && (
+              <a href={import.meta.env.VITE_CLASSIC_URL} rel="noreferrer">
+                <Button size="sm" variant="ghost">
+                  Classic design <ExternalLink className="size-3.5" />
+                </Button>
+              </a>
+            )}
             <Link to="/welcome">
               <Button size="sm" variant="secondary">
                 <ArrowLeft className="size-3.5" /> Welcome

@@ -48,10 +48,21 @@ export function WelcomePage() {
               </div>
             </div>
           </div>
-          <Link to="/about" className="whitespace-nowrap text-sm font-medium text-chalk-muted hover:text-chalk">
-            <span className="sm:hidden">For venues →</span>
-            <span className="hidden sm:inline">For venues &amp; KJs →</span>
-          </Link>
+          <div className="flex items-center gap-4">
+            {import.meta.env.VITE_CLASSIC_URL && (
+              <a
+                href={import.meta.env.VITE_CLASSIC_URL}
+                rel="noreferrer"
+                className="font-mono-data hidden whitespace-nowrap rounded-md border border-line bg-booth px-2.5 py-1 text-[11px] font-semibold text-chalk-muted transition hover:border-line-strong hover:text-chalk sm:inline-flex"
+              >
+                Classic design ↗
+              </a>
+            )}
+            <Link to="/about" className="whitespace-nowrap text-sm font-medium text-chalk-muted hover:text-chalk">
+              <span className="sm:hidden">For venues →</span>
+              <span className="hidden sm:inline">For venues &amp; KJs →</span>
+            </Link>
+          </div>
         </header>
 
         {/* Live Marquee Hero */}

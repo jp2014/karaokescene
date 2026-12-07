@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
-import { Building2, Compass, Disc3, ListMusic, MapPin, MessageCircleHeart, Mic2, QrCode, Search, Sparkles, Store, Ticket, User, Users, X } from 'lucide-react';
+import { Building2, Compass, Disc3, ExternalLink, ListMusic, MapPin, MessageCircleHeart, Mic2, QrCode, Search, Sparkles, Store, Ticket, User, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { OnAirLamp } from '~/components/ui';
 import { api, unwrap } from '~/lib/api';
@@ -156,6 +156,19 @@ export function CommandPalette({ open, onClose, me }: { open: boolean; onClose: 
                       </div>
                     </button>
                   ))}
+                  {import.meta.env.VITE_CLASSIC_URL && (
+                    <a
+                      href={import.meta.env.VITE_CLASSIC_URL}
+                      rel="noreferrer"
+                      className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition hover:bg-booth-2"
+                    >
+                      <ExternalLink className="size-4 shrink-0 text-tungsten" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-semibold text-chalk">Switch to Classic Design</div>
+                        <div className="truncate text-xs text-chalk-muted">Open the previous v1 site</div>
+                      </div>
+                    </a>
+                  )}
                 </div>
               )}
             </div>

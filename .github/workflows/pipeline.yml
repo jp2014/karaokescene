@@ -3,7 +3,7 @@ name: Pipeline
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, reimagine-v2]
   workflow_dispatch:
 
 permissions:
@@ -99,3 +99,63 @@ jobs:
             supabase/functions/api/index.js
           if-no-files-found: ignore
           retention-days: 14
+
+  deploy-preview:
+    name: Deploy v2 preview
+    needs: verify
+    if: github.ref == 'refs/heads/reimagine-v2' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: production
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - name: Build preview frontend (pointed at production API + Classic switcher)
+        env:
+          VITE_DEMO: 'false'
+          VITE_API_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co/functions/v1/api
+          VITE_SUPABASE_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          VITE_CLASSIC_URL: ${{ vars.SITE_URL }}
+        run: pnpm --filter @ks/web build
+      - name: Deploy v2 preview Worker (leaves production Worker untouched)
+        id: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIEW_WORKER: ${{ vars.CLOUDFLARE_WORKER_NAME }}-v2
+        run: |
+          out=$(pnpm exec wrangler deploy --config wrangler.jsonc --name "$PREVIEW_WORKER" 2>&1)
+          echo "$out"
+          url=$(echo "$out" | grep -Eo 'https://[a-zA-Z0-9.-]+\.workers\.dev' | head -n 1 || true)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Allow preview origin on production API & deploy additive /discover/pulse route
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          PREVIEW_URL: ${{ steps.worker.outputs.url }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          if [ -n "$PREVIEW_URL" ]; then
+            pnpm exec supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" "ALLOWED_ORIGINS=${SITE_URL},${PREVIEW_URL}"
+          fi
+          pnpm --filter @ks/api exec node --import tsx scripts/build-edge.ts
+          pnpm exec supabase functions deploy api --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api
+          if [ -n "$PREVIEW_URL" ]; then
+            {
+              echo "## v2 Preview Deployed"
+              echo ""
+              echo "- **New Design (v2):** $PREVIEW_URL"
+              echo "- **Before & After Showcase:** $PREVIEW_URL/redesign"
+              echo "- **Classic Design (untouched):** $SITE_URL"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -15,4 +15,6 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_MESSAGING_SENDER_ID?: string;
   readonly VITE_FIREBASE_APP_ID?: string;
   readonly VITE_FIREBASE_VAPID_KEY?: string;
+  /** Optional URL of the classic (v1) deployment for switching between designs in preview deploys. */
+  readonly VITE_CLASSIC_URL?: string;
 }

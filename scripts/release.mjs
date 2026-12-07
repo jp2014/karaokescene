@@ -115,8 +115,10 @@ export function release({ env = process.env, checkOnly = false, run = execFileSy
   step('Supabase: configure API origins and database pooler');
   const dir = mkdtempSync(join(tmpdir(), 'ks-secrets-'));
   try {
+    const extraOrigins = (env.EXTRA_ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const allowedOrigins = [...new Set([cfg.siteUrl, ...extraOrigins])].join(',');
     const secrets = {
-      APP_URL: cfg.siteUrl, ALLOWED_ORIGINS: cfg.siteUrl, SCENE_TZ: env.SCENE_TZ || 'America/Chicago',
+      APP_URL: cfg.siteUrl, ALLOWED_ORIGINS: allowedOrigins, SCENE_TZ: env.SCENE_TZ || 'America/Chicago',
       DB_POOLER_URL: poolerUrl,
     };
     const file = join(dir, '.env');
